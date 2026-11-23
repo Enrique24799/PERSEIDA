@@ -8,6 +8,13 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 - `PANTALLA_CAMIONES.html` — Pantalla de camiones (carga/expedición) con detalle desplegable y alta
   de **nuevo camión** en una pestaña nueva (formulario embebido en el mismo archivo).
 
+Manuales de usuario (Word):
+
+- `Manual_AJUSTE_PALETS.docx` — Manual funcional de la transacción de ajuste de palets.
+- `Manual_ALGORITMO_CARGAS.docx` — Manual de usuario del algoritmo de cargas: Pantalla de Camiones,
+  alta de un nuevo camión, verificación de disponibilidad (stock verificado, fabricación verificada,
+  fecha de disponibilidad, faltas y pedidos de compra) y semáforo, con capturas y ejemplos resueltos.
+
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
 Muestra los tiempos de cambio de las líneas internas.
