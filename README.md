@@ -14,6 +14,10 @@ Manuales de usuario (Word):
 - `Manual_ALGORITMO_CARGAS.docx` — Manual de usuario del algoritmo de cargas: Pantalla de Camiones,
   alta de un nuevo camión, verificación de disponibilidad (stock verificado, fabricación verificada,
   fecha de disponibilidad, faltas y pedidos de compra) y semáforo, con capturas y ejemplos resueltos.
+- `Manual_VARIABLES_TRUCKLOAD_APS.docx` — Manual para planta de las variables del motor Truckload APS
+  (v5.0): preparación, viaje, tolerancia de servicio (+4), espera máxima (21), ventana post-fabricación
+  (7), anticipo, capacidad, mínimo, mezclas, días de carga y tabla de clientes, con ejemplos comprobados
+  ejecutando el programa del motor.
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
