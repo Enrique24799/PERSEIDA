@@ -6,7 +6,7 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 - `OUTPUT_PANTALLA_VENTAS.html` — Pantalla de ventas con la propuesta de carga de camiones.
 - `flujos-material-multipais.html` — Flujos actual y objetivo de dos procesos de traslado, en pestañas.
 - `PANTALLA_NECESIDADES_TRASLADO.html` — Pantalla de necesidades de solicitudes de traslado.
-- `manuales/` — Manuales en PowerPoint: áreas de planificación (RMMDDIBE y MM02) y ampliación de materiales a los centros de país.
+- `manuales/` — Manuales en PowerPoint: áreas de planificación (RMMDDIBE y MM02), ampliación de materiales a los centros de país y resumen del proyecto.
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
@@ -239,3 +239,20 @@ planificación. Con la misma plantilla que los otros dos manuales y capturas del
   HUFR, estrategia Z1, compensación 2 (60/7), verificación 02, lote y caducidad.
 - **Diferencias** frente al centro 12 y por país, comprobación (MM03, MD04, MMBE), problemas
   frecuentes y resumen.
+
+### `Resumen_proyecto_traslados.pptx` — Resumen del proyecto (5 diapositivas)
+
+Presentación corta, con la misma plantilla corporativa, para explicar el proyecto de una vez:
+
+1. **Portada.**
+2. **Qué cambia:** hoy (copia del material por país, demanda mezclada en el 1202, Excel y traslados a
+   mano) frente al objetivo (un solo material, demanda por destino, solicitud de traslado y traslado en
+   un paso con PDA), sin factura: conversión de impuestos.
+3. **Cómo funciona:** los cinco pasos comunes (demanda, solicitud con Z9, camión, traslado, pedido de
+   cliente) y los dos caminos: áreas de planificación 12_12PO y 12_12FV (RMMDDIBE / MM02) y centros de
+   país 12FR, 12NL, 12BE y 12DE (MM01 copiando de 12FR).
+4. **Pantalla de necesidades de traslado:** captura del diseño con filtros, nivel de material, nivel de
+   solicitudes y generación de camiones.
+5. **Qué está hecho y qué falta:** entregables y próximos pasos.
+
+Cada diapositiva lleva notas para quien la presente.
