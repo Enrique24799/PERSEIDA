@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seguimiento de proyectos</title>
+<meta name="claude:search" content="Tabla editable de seguimiento de proyectos por año, con una pestaña por año (2026, 2027…). Se cambian directamente en la tabla el nombre, el equipo, el avance de IT, el uso en planta y la observación de cada proyecto, y se añaden o quitan proyectos y años. Parece una hoja de cálculo sencilla o un registro de proyectos.">
+<style id="css">
+/* VOICE work: herramienta de oficina, sobria, como una hoja de Excel bien hecha
+   IDEA la hoja «Proyectos» del libro de seguimiento: una pestaña por año y celdas que se editan al pulsarlas
+   PICTURE la propia tabla, a todo el ancho, abierta con los proyectos reales
+   COLOUR blanco, tinta #121212, pizarra #2e6f8e para el avance, rojo #e3120b solo para «No se usa» y cambios sin guardar
+   TYPE Segoe UI / system-ui, un solo tipo
+   LAYOUT título y botón de guardar arriba, pestañas de año, tabla; en móvil cada proyecto es una ficha con sus campos */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#10191e);--ink:light-dark(#121212,#e8eef1);--mut:light-dark(#596168,#9fb1bb);--rule:light-dark(#d3dce1,#2b3b45);--head:light-dark(#eef3f6,#17252e);--red:light-dark(#e3120b,#ff6257);--redbg:light-dark(#fdecea,#33191a);--slate:light-dark(#2e6f8e,#6cb2d3);--track:light-dark(#e3e9ec,#26363f);--on:light-dark(#fff,#10191e)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1400px;margin:0 auto;padding:clamp(20px,3vw,36px) max(3vw,16px) 40px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px 24px;margin-bottom:18px}
+h1{margin:0;font-size:clamp(26px,3vw,34px);line-height:1.1;letter-spacing:-.01em;font-weight:700}
+.actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+#status{font-size:14px;color:var(--mut)}
+#status.warn{color:var(--red)}
+.btn{font:inherit;font-weight:600;min-height:44px;padding:0 18px;border-radius:6px;border:1px solid var(--ink);background:var(--ink);color:var(--bg);cursor:pointer}
+.btn.ghost{background:var(--bg);color:var(--ink);border-color:var(--rule)}
+.btn.ghost:hover{border-color:var(--ink)}
+.btn.dirty{background:var(--red);border-color:var(--red);color:var(--on)}
+.link{font:inherit;font-weight:600;border:0;background:none;color:var(--slate);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 4px}
+button:focus-visible,[role=tab]:focus-visible{outline:3px solid var(--slate);outline-offset:2px}
+.tabbar{display:flex;flex-wrap:wrap;align-items:flex-end;gap:4px 12px;border-bottom:2px solid var(--ink)}
+[role=tablist]{display:flex;flex-wrap:wrap;gap:4px}
+[role=tab]{font:inherit;font-size:17px;font-weight:600;min-height:44px;padding:0 24px;border:1px solid var(--rule);border-bottom:0;border-radius:6px 6px 0 0;background:var(--head);color:var(--mut);cursor:pointer}
+[role=tab]:hover{color:var(--ink)}
+[role=tab][aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:1000px;border-collapse:collapse;table-layout:fixed}
+th{background:var(--head);text-align:left;font-size:13px;font-weight:600;color:var(--mut);padding:10px 8px;border:1px solid var(--rule);border-top:0}
+td{border:1px solid var(--rule);padding:0;vertical-align:top}
+tr.no td{background:var(--redbg)}
+td input,td select,td textarea{display:block;width:100%;margin:0;font:inherit;color:inherit;background:transparent;border:1px solid transparent;border-radius:0;padding:9px 8px;min-height:42px}
+td :is(input,select,textarea):hover{border-color:var(--rule)}
+td :is(input,select,textarea):focus{outline:2px solid var(--slate);outline-offset:-2px;background:var(--bg)}
+td input::placeholder{color:var(--mut)}
+td select{cursor:pointer}
+td textarea{resize:vertical;field-sizing:content;overflow:hidden;line-height:1.45}
+td.c-id input{text-align:right;font-weight:600}
+td.c-nm textarea{font-weight:600;resize:none}
+.pct{display:flex;align-items:center}
+.pct input{text-align:right;padding-right:2px;font-variant-numeric:tabular-nums}
+.pct span{padding:0 10px 0 2px;color:var(--mut)}
+.bar{height:4px;margin:0 8px 8px;background:var(--track);border-radius:2px;overflow:hidden}
+.bar b{display:block;height:100%;background:var(--slate)}
+.x{display:block;width:100%;min-height:42px;border:0;background:none;color:var(--mut);font-family:inherit;font-size:22px;line-height:1;cursor:pointer}
+.x:hover{color:var(--red)}
+.empty td{padding:28px 12px;text-align:center;color:var(--mut)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;margin-top:14px}
+#toast{font-size:14px}
+.note{font-size:13px;color:var(--mut);margin:22px 0 0}
+.ro .c-x,.ro #addBtn,.ro #addYear{display:none}
+@media(max-width:720px){
+.scroll{overflow:visible}
+table,tbody{display:block;min-width:0}
+thead{display:none}
+tbody tr{display:block;position:relative;border:1px solid var(--rule);border-radius:8px;margin-top:12px;padding:8px 48px 8px 12px}
+tbody tr.no{background:var(--redbg)}
+td,tr.no td{display:grid;grid-template-columns:6.8em minmax(0,1fr);align-items:center;gap:8px;border:0;background:none}
+td::before{content:attr(data-l);font-size:13px;color:var(--mut)}
+td.c-x{position:absolute;top:4px;right:2px;display:block}
+td.c-x::before,.empty td::before{content:none}
+.x{width:44px}
+td input,td select,td textarea{font-size:16px;border-color:var(--rule);border-radius:6px;margin:3px 0;background:var(--bg)}
+td.c-id input{text-align:left}
+.bar{margin:0 0 6px}
+tr.empty{padding:8px 12px}
+.empty td{display:block}
+}
+</style>
+</head>
+<body>
+<div id="app" class="wrap">
+  <header class="top">
+    <h1>Seguimiento de proyectos</h1>
+    <div class="actions"><span id="status" role="status"></span><button type="button" class="btn ghost" id="dlBtn" hidden>Descargar HTML</button><button type="button" class="btn" id="saveBtn">Guardar</button></div>
+  </header>
+  <div class="tabbar"><div role="tablist" id="tabs" aria-label="Año"></div><button type="button" class="link" id="addYear">+ Añadir año</button></div>
+  <div class="scroll">
+    <table id="tbl">
+      <colgroup><col style="width:70px"><col style="width:23%"><col style="width:120px"><col style="width:130px"><col style="width:105px"><col><col style="width:48px"></colgroup>
+      <thead><tr><th>Id</th><th>Descripción proyecto</th><th>Equipo</th><th>Status IT</th><th>Uso planta</th><th>Observación</th><th aria-label="Eliminar"></th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+  <div class="foot"><button type="button" class="btn ghost" id="addBtn">+ Añadir proyecto</button><span id="toast" role="status"></span></div>
+  <p class="note" id="note">Pulsa en cualquier celda para cambiarla. Uso planta: Sí, No, ? (sin confirmar) o NA (no aplica todavía).</p>
+  <datalist id="eqs"></datalist>
+</div>
+<script type="application/json" id="data">
+{"saved":0,"years":{
+"2026":[
+{"id":1,"name":"Material Reemplazable","eq":"SAP","pct":100,"uso":"?","obs":"Hasta donde sé, no se está utilizando y es justo lo que se pidió. Se hicieron seguimientos de uso."},
+{"id":2,"name":"Contratos Marco","eq":"SAP","pct":100,"uso":"Sí","obs":""},
+{"id":3,"name":"Palet en BOM","eq":"SAP","pct":100,"uso":"No","obs":"Se está rellenando el palet en la lista de materiales, pero desde nuestro lado no se planteó bien la solución. Sirve para comprar."},
+{"id":4,"name":"Pantalla de cambios de formato","eq":"GPP","pct":100,"uso":"Sí","obs":""},
+{"id":5,"name":"Carga Capacidad","eq":"GPP","pct":100,"uso":"Sí","obs":""},
+{"id":6,"name":"Pantalla Fabricaciones V2","eq":"GPP","pct":100,"uso":"Sí","obs":""},
+{"id":7,"name":"Planificación Países","eq":"SAP/GPP","pct":90,"uso":"No","obs":"Queda probar la parte logística. La parte de planificación está lista y no se usa."},
+{"id":8,"name":"PRAE","eq":"GPP","pct":90,"uso":"No","obs":"Se puede emplear para hacer todo salvo excepciones manuales; no se está utilizando por parte de planta."},
+{"id":9,"name":"Pantalla Notificaciones Fabricaciones","eq":"GPP","pct":90,"uso":"NA","obs":""},
+{"id":10,"name":"Migración Entorno Web","eq":"GPP","pct":90,"uso":"NA","obs":"Queda la parte de logística."},
+{"id":11,"name":"Propuestas Camiones Salida","eq":"GPP","pct":80,"uso":"NA","obs":"Se están realizando pruebas con el equipo de logística."},
+{"id":12,"name":"Validación fechas de entrega","eq":"SAP","pct":0,"uso":"NA","obs":""},
+{"id":13,"name":"Propuestas Camiones Proveedor","eq":"GPP","pct":0,"uso":"NA","obs":""},
+{"id":14,"name":"Planificación Ciclos L6 / L7","eq":"GPP","pct":0,"uso":"NA","obs":""},
+{"id":15,"name":"Sopladora","eq":"SAP/GPP","pct":0,"uso":"NA","obs":"Coordinado por Ale."},
+{"id":16,"name":"Análisis Portfolio","eq":"SAP","pct":0,"uso":"NA","obs":""}
+],
+"2027":[]
+}}
+</script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const SKEL=$("app").outerHTML,STYLE=$("css").textContent,JS=document.currentScript.textContent;
+const SEARCH=(document.querySelector('meta[name="claude:search"]')||{}).content||"";
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const USO=["Sí","No","?","NA"];
+const TOP=window.self===window.top;
+const KEY="seguimiento-proyectos:"+location.pathname;
+let D=null,restored=false,Y,ART=null,DL=null,dirty=false,ro=false,handle=null,undo=null;
+try{D=JSON.parse($("data").textContent)}catch(e){}
+if(!D||typeof D.years!=="object")D={saved:0,years:{"2026":[]}};
+if(TOP){try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&s.years&&(s.saved||0)>(D.saved||0)){D=s;restored=true}}catch(e){}}
+const years=()=>Object.keys(D.years).sort();
+const rows=()=>D.years[Y]||(D.years[Y]=[]);
+const fname=()=>{try{return decodeURIComponent(location.pathname.split("/").pop())||"seguimiento-proyectos.html"}catch(e){return "seguimiento-proyectos.html"}};
+const nextId=()=>Math.max(0,...rows().map(p=>parseInt(p.id,10)||0))+1;
+
+function pick(){
+  let h="";try{h=decodeURIComponent(location.hash.slice(1))||sessionStorage.getItem("sp-tab")||""}catch(e){}
+  if(D.years[h])return h;
+  const t=String(new Date().getFullYear());
+  return D.years[t]?t:years().slice(-1)[0];
+}
+
+const row=(p,i)=>`<tr data-i="${i}" class="${p.uso==="No"?"no":""}">
+<td class="c-id" data-l="Id"><input data-k="id" value="${esc(p.id)}" inputmode="numeric" aria-label="Id"></td>
+<td class="c-nm" data-l="Proyecto"><textarea data-k="name" rows="1" placeholder="Nombre del proyecto" aria-label="Descripción proyecto">${esc(p.name)}</textarea></td>
+<td data-l="Equipo"><input data-k="eq" list="eqs" value="${esc(p.eq)}" aria-label="Equipo"></td>
+<td data-l="Status IT"><div><div class="pct"><input data-k="pct" type="number" min="0" max="100" step="1" value="${esc(p.pct)}" aria-label="Status IT en %"><span>%</span></div><div class="bar"><b style="width:${Math.max(0,Math.min(100,+p.pct||0))}%"></b></div></div></td>
+<td data-l="Uso planta"><select data-k="uso" aria-label="Uso planta">${USO.map(u=>`<option${u===p.uso?" selected":""}>${u}</option>`).join("")}</select></td>
+<td data-l="Observación"><textarea data-k="obs" rows="1" aria-label="Observación">${esc(p.obs)}</textarea></td>
+<td class="c-x"><button type="button" class="x" data-act="del" title="Eliminar proyecto" aria-label="Eliminar proyecto">×</button></td></tr>`;
+
+function fit(t){if(!(window.CSS&&CSS.supports("field-sizing","content"))){t.style.height="auto";t.style.height=t.scrollHeight+2+"px"}}
+
+function render(){
+  $("tabs").innerHTML=years().map(y=>`<button type="button" role="tab" aria-selected="${y===Y}" tabindex="${y===Y?0:-1}" data-y="${esc(y)}">${esc(y)}</button>`).join("");
+  const rs=rows();
+  $("tb").innerHTML=rs.map(row).join("")||`<tr class="empty"><td colspan="7">Todavía no hay proyectos en ${esc(Y)}. <button type="button" class="link" data-act="add">Añadir el primero</button>${years().length>1&&!ro?` · <button type="button" class="link" data-act="dely">Quitar el año ${esc(Y)}</button>`:""}</td></tr>`;
+  const eqs=[...new Set(["SAP","GPP","SAP/GPP",...Object.values(D.years).flat().map(p=>String(p.eq||"").trim()).filter(Boolean)])];
+  $("eqs").innerHTML=eqs.map(e=>`<option value="${esc(e)}"></option>`).join("");
+  document.querySelectorAll("#tb textarea").forEach(fit);
+  if(ro)document.querySelectorAll("#tb input,#tb select,#tb textarea").forEach(x=>x.disabled=true);
+}
+
+function status(msg,warn){
+  $("saveBtn").classList.toggle("dirty",dirty&&!ro);
+  $("status").classList.toggle("warn",!!warn);
+  $("status").textContent=msg??(dirty?(TOP?"Cambios guardados en este navegador, falta guardar el fichero":"Cambios sin guardar"):"");
+}
+
+function changed(){
+  dirty=true;D.saved=Date.now();
+  if(TOP){try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}}
+  status();
+}
+
+function go(y){Y=y;try{sessionStorage.setItem("sp-tab",y)}catch(e){}if(decodeURIComponent(location.hash.slice(1))!==y)location.hash=y;render()}
+
+function add(){
+  if(ro)return;
+  rows().push({id:nextId(),name:"",eq:"",pct:0,uso:"NA",obs:""});
+  changed();render();
+  const tr=$("tb").lastElementChild,inp=tr&&tr.querySelector('[data-k="name"]');
+  if(inp){tr.scrollIntoView({block:"nearest"});inp.focus()}
+}
+function del(i){
+  const rs=rows(),p=rs[i];if(!p||ro)return;
+  rs.splice(i,1);undo={y:Y,i,p};changed();render();
+  $("toast").innerHTML=`Proyecto «${esc(p.name||p.id)}» eliminado. <button type="button" class="link" data-act="undo">Deshacer</button>`;
+}
+function restore(){
+  if(!undo)return;
+  (D.years[undo.y]||(D.years[undo.y]=[])).splice(undo.i,0,undo.p);
+  const y=undo.y;undo=null;$("toast").textContent="";changed();go(y);
+}
+function addYear(){
+  if(ro)return;
+  const ys=years().map(Number).filter(Number.isFinite);
+  const y=String((ys.length?Math.max(...ys):new Date().getFullYear()-1)+1);
+  D.years[y]=[];changed();go(y);
+}
+function delYear(){
+  if(ro||rows().length||years().length<2)return;
+  delete D.years[Y];changed();go(years().slice(-1)[0]);
+}
+
+function html(){
+  return "<!DOCTYPE html>\n<html lang=\"es\">\n<head>\n<meta charset=\"UTF-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title>"+esc(document.title)+"</title>\n<meta name=\"claude:search\" content=\""+esc(SEARCH)+"\">\n<style id=\"css\">"+STYLE+"</style>\n</head>\n<body>\n"+SKEL+"\n<script type=\"application/json\" id=\"data\">\n"+JSON.stringify(D).replace(/</g,"\\u003c")+"\n</"+"script>\n<script>"+JS+"</"+"script>\n</body>\n</html>\n";
+}
+function readOnly(){
+  ro=true;document.body.classList.add("ro");render();
+  status("Solo lectura: no tienes permiso para modificar esta tabla");
+}
+async function save(){
+  if(ro)return;
+  if(ART){
+    status("Guardando…");
+    try{sessionStorage.setItem("sp-tab",Y)}catch(e){}
+    try{await ART.publish(html());dirty=false;status("Guardado")}
+    catch(err){const c=err&&err.code;
+      if(["not_writer","not_granted","consent_required","capability_disabled","capability_removed","not_declared"].includes(c))readOnly();
+      else if(c==="conflict")status("Alguien guardó a la vez; se carga su versión",true);
+      else status("No se pudo guardar. Inténtalo de nuevo",true);}
+    return;
+  }
+  if(!TOP){status("Conectando… vuelve a pulsar en unos segundos",true);return}
+  D.saved=Date.now();try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){}
+  const doc=html();
+  if(window.showSaveFilePicker){
+    try{
+      if(!handle)handle=await window.showSaveFilePicker({suggestedName:fname(),types:[{description:"Página HTML",accept:{"text/html":[".html"]}}]});
+      const w=await handle.createWritable();await w.write(doc);await w.close();
+      dirty=false;status(`Guardado en «${handle.name}»`);return;
+    }catch(err){if(err&&err.name==="AbortError"){status("Guardado cancelado",true);return}handle=null}
+  }
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([doc],{type:"text/html"}));a.download=fname();
+  document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500);
+  dirty=false;status("Descargada la versión actualizada: sustituye con ella el fichero original");
+}
+async function download(){
+  if(!DL)return;
+  try{await DL.save({filename:"seguimiento-proyectos.html",data:html()});status("HTML descargado")}
+  catch(err){if(err&&err.code!=="declined")status("No se pudo descargar aquí",true)}
+}
+
+$("tb").addEventListener("input",e=>{
+  const el=e.target,k=el.dataset.k,tr=el.closest("tr[data-i]");if(!k||!tr||ro)return;
+  const p=rows()[+tr.dataset.i];if(!p)return;
+  if(k==="pct"){const n=Math.max(0,Math.min(100,Math.round(parseFloat(el.value)||0)));p.pct=n;tr.querySelector(".bar b").style.width=n+"%"}
+  else if(k==="name"){if(/\n/.test(el.value))el.value=el.value.replace(/\s*\n\s*/g," ");p.name=el.value}
+  else p[k]=el.value;
+  if(k==="uso")tr.classList.toggle("no",el.value==="No");
+  if(el.tagName==="TEXTAREA")fit(el);
+  changed();
+});
+$("tb").addEventListener("change",e=>{
+  const el=e.target,tr=el.closest("tr[data-i]");if(!tr)return;
+  const p=rows()[+tr.dataset.i];if(!p)return;
+  if(el.dataset.k==="pct")el.value=p.pct;
+  if(el.dataset.k==="id"&&/^\s*\d+\s*$/.test(el.value)){p.id=parseInt(el.value,10);el.value=p.id}
+});
+$("tb").addEventListener("keydown",e=>{
+  if(e.key!=="Enter"||e.shiftKey||!["INPUT","TEXTAREA"].includes(e.target.tagName)||e.target.dataset.k==="obs")return;
+  e.preventDefault();
+  const nx=e.target.closest("tr").nextElementSibling,t=nx&&nx.querySelector(`[data-k="${e.target.dataset.k}"]`);
+  if(t){t.focus();if(t.select)t.select()}else e.target.blur();
+});
+$("tabs").addEventListener("keydown",e=>{
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+  const ys=years(),i=ys.indexOf(Y)+(e.key==="ArrowRight"?1:-1);
+  if(ys[i]){go(ys[i]);const b=$("tabs").querySelector(`[data-y="${CSS.escape(ys[i])}"]`);if(b)b.focus()}
+});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  const a=b.dataset.act;
+  if(b.dataset.y)go(b.dataset.y);
+  else if(a==="add"||b.id==="addBtn")add();
+  else if(a==="del")del(+b.closest("tr").dataset.i);
+  else if(a==="undo")restore();
+  else if(a==="dely")delYear();
+  else if(b.id==="addYear")addYear();
+  else if(b.id==="saveBtn")save();
+  else if(b.id==="dlBtn")download();
+});
+window.addEventListener("hashchange",()=>{let h="";try{h=decodeURIComponent(location.hash.slice(1))}catch(e){}if(D.years[h]&&h!==Y){Y=h;render()}});
+
+Y=pick();render();
+if(TOP){
+  $("saveBtn").textContent="Guardar fichero";
+  $("note").textContent="Pulsa en cualquier celda para cambiarla. Los cambios se guardan solos en este navegador; pulsa «Guardar fichero» para guardarlos en el propio HTML y poder enviarlo. Uso planta: Sí, No, ? (sin confirmar) o NA (no aplica todavía).";
+}
+if(restored){dirty=true;status("Recuperados los cambios guardados en este navegador")}
+if(!TOP&&window.claude&&typeof window.claude.use==="function"){
+  window.claude.use("artifact").then(a=>{if(a){ART=a;$("saveBtn").textContent="Guardar cambios";$("note").textContent="Pulsa en cualquier celda para cambiarla y luego en «Guardar cambios»: todos los que abran este enlace verán la tabla actualizada. Uso planta: Sí, No, ? (sin confirmar) o NA (no aplica todavía)."}}).catch(()=>{});
+  window.claude.use("downloads").then(d=>{if(d){DL=d;$("dlBtn").hidden=false}}).catch(()=>{});
+}
+}
+</script>
+</body>
+</html>
