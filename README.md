@@ -91,18 +91,17 @@ otra pantalla de necesidades.
 - **Flujo de reproceso (las órdenes se crean en Necesidades):** se marcan los motivos de uno o varios
   lotes → *Crear Orden Reproceso* → pop-up **Crear Órdenes de Reproceso**: **Orden k de N**, una por
   lote; *Crear orden* crea la actual y pasa a la siguiente sin salir del pop-up. En cada orden:
-  - **Línea** (cualquier puesto). La posición es automática: a continuación de la orden de fabricación
-    pendiente del material en esa línea (sin cambio de formato) o, si no tiene, al final de la línea.
+  - **Línea** (cualquier puesto). La orden va **siempre al final de la línea** elegida.
   - **Operaciones** de la hoja de ruta (vienen **sin marcar**) y su **cantidad**, ambas a mano: p. ej.
     5 ud. de estuchado y 3 de etiquetado del mismo lote. La cantidad es obligatoria y no puede superar el
     stock seleccionado del lote. Los componentes se marcan con su operación.
   - Al terminar (o al cerrar), las órdenes creadas se muestran seleccionadas en Control.
   - Cada orden se inserta en *Control de Producción* en su posición con **inicio y fin calculados**:
-    inicio = fin de la orden anterior en la secuencia; **duración = suma de las cantidades de sus
+    inicio = fin de la última orden de la línea; **duración = suma de las cantidades de sus
     operaciones / velocidad del material en sus órdenes de envasado normales** (cantidad planificada /
     horas). El pop-up muestra la velocidad, la duración y cuántas órdenes se retrasarán.
-  - **Las órdenes posteriores de la línea se retrasan** la duración del reproceso (en Control se marcan
-    con «+N min» en *Inicio Previsto*, con el reproceso que las retrasó en el tooltip).
+  - Si hubiera órdenes posteriores en la línea, se retrasarían la duración del reproceso (marca «+N min»
+    en *Inicio Previsto* de Control). Al ir siempre al final de la línea, normalmente no hay ninguna.
 - **Control de Producción:** la orden de reproceso solo se **libera** (*Liberar Orden de Reproceso*).
   Estados: *Orden creada → Orden liberada*. Los motivos incluidos quedan marcados con el nº de orden y
   no se pueden volver a seleccionar.

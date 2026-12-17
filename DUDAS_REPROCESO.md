@@ -16,8 +16,10 @@ Notas para el documento Word que se pedirá más adelante. El prototipo
 
 ## Decisiones tomadas
 
-- **Órdenes posteriores:** al insertar un reproceso, **se retrasan las órdenes posteriores de la línea**
-  la duración del reproceso.
+- **Posición:** la orden de reproceso va **siempre al final de la línea** elegida en el pop-up (sin
+  encadenar tras la orden de fabricación del material).
+- **Órdenes posteriores:** si al insertar un reproceso hubiera órdenes posteriores en la línea, **se
+  retrasan** la duración del reproceso (al ir al final de la línea, normalmente no hay ninguna).
 - **Duración:** sale de la **velocidad del material en sus órdenes de envasado normales**.
 - **Motivos:** por ahora **todos los motivos son reprocesables**. Como no se sabe qué operación
   corresponde a cada motivo, las **operaciones y cantidades se seleccionan a mano** en la orden.
@@ -27,6 +29,6 @@ Notas para el documento Word que se pedirá más adelante. El prototipo
   operaciones ya informadas y las fechas de inicio y fin calculadas al insertarse en Control de
   Producción. En Control solo se liberan.
 - **Varias órdenes a la vez:** se pueden seleccionar varios lotes y crear varias órdenes sin salir del
-  pop-up, eligiendo la línea en cada una.
+  pop-up (una por lote), eligiendo la línea en cada una. Sin creación agrupada ni navegación ◀ ▶.
 - Fuera de alcance (solo diseño): significado del color rosa de la columna Pedido de GPP y datos reales
   del detalle de Forecast y Stock.

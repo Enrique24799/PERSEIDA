@@ -1341,10 +1341,7 @@ let wizCreadas = []; // filas creadas en esta sesión del pop-up
 const ckComp = (op, c) => `${op}:${c.pos}`;
 const fabsMat = e => e.ordenes.filter(o => o.est !== 'rep');
 
-/* Posición automática en la línea elegida: a continuación de la primera orden de
-   fabricación pendiente del material en esa línea (sin cambio de formato); si el
-   material no tiene órdenes en la línea, al final de la línea. */
-const ordenMaterialEnLinea = (e, linea) => fabsMat(e).find(o => o.linea === linea) || null;
+/* Posición: la orden de reproceso va SIEMPRE AL FINAL de la línea elegida. */
 
 function abrirOperaciones(lotes){
   wiz = lotes.map(({ i, l }) => {
@@ -1354,7 +1351,7 @@ function abrirOperaciones(lotes){
     const fabs = fabsMat(e);
     const linea = fabs[0] ? fabs[0].linea : e.puesto;        // por defecto, la línea de su próxima orden
     return { e, i, lote: lo.lote, motivos, cant: motivos.reduce((s, m) => s + m.cant, 0),
-             ruta: hojaRuta(e.mat, e.matfab, e.nom), linea, tras: ordenMaterialEnLinea(e, linea),
+             ruta: hojaRuta(e.mat, e.matfab, e.nom), linea, tras: null,
              selOp: new Set(), selComp: new Set(), opQty: {}, exp: null, creada: null };
   });
   wiz.forEach(dr => dr.exp = new Set(dr.ruta.map(o => o.id)));
@@ -1386,7 +1383,7 @@ function renderWiz(){
   $('#opsLote').innerHTML = `<b>${dr.lote}</b> &nbsp;·&nbsp; Stock bloqueado seleccionado: <b>${nf0(dr.cant)}</b> ud.`;
   $('#opsMot').textContent = dr.motivos.map(m => `${m.motivo} (${nf0(m.cant)})`).join(' · ');
 
-  // línea: cualquiera del maestro; la posición en ella es automática
+  // línea: cualquiera del maestro; la orden va al final de esa línea
   const ro = !!dr.creada;
   $('#opsLinea').innerHTML = PUESTOS.map(p => `<option ${p === dr.linea ? 'selected' : ''}>${p}</option>`).join('');
   $('#opsLinea').disabled = ro;
@@ -1409,7 +1406,7 @@ function notaWiz(){
   const pos = dr.tras
     ? `Se planifica en ${dr.linea} a continuación de la orden ${dr.tras.orden} del material` +
       (ip.tras !== dr.tras.row ? ` y del reproceso ${ip.tras.oenv}` : '') + ` · inicio ${ip.fin}, sin cambio de formato.`
-    : (ip.fin ? `El material no tiene órdenes en ${dr.linea}: se planifica al final de la línea, tras ${ip.tras.oenv || ip.tras.ofab} · inicio ${ip.fin}.`
+    : (ip.fin ? `Se planifica al final de ${dr.linea}, tras ${ip.tras.oenv || ip.tras.ofab} · inicio ${ip.fin}.`
               : `Sin órdenes en ${dr.linea}: se planifica a partir de ahora.`);
   const uds = dr.ruta.filter(o => dr.selOp.has(o.id)).reduce((t, o) => t + (dr.opQty[o.id] || 0), 0);
   const vel = velocidadMaterial(dr.e.mat);
@@ -1492,7 +1489,6 @@ function renderOperaciones(){
 $('#opsLinea').addEventListener('change', e => {
   const dr = wiz[wizK];
   dr.linea = e.target.value;
-  dr.tras = ordenMaterialEnLinea(dr.e, dr.linea);
   renderWiz();
 });
 
