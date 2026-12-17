@@ -69,20 +69,24 @@ si procede, `runAlgo()` por la llamada al algoritmo real.
 ## `GESTION_DE_ENVASADOS.html` — Necesidades de Reproceso
 
 Muestra los materiales con stock bloqueado a los que les falta alguna operación de la orden
-(etiquetado, estuchado…) y permite crear su **orden de reproceso**.
+(etiquetado, estuchado…) para preparar su reproceso.
 
 - **Jerarquía:** nivel 1 *material* (puesto de trabajo, estrategia, 1ª planificación, planificado,
   stock bloqueado) → nivel 2 *lote* (cada lote se bloquea con sus propios motivos) → nivel 3
   *motivo de bloqueo* → nivel 4 *matrícula / ubicación*.
-- **Una orden = un lote.** Se marcan los motivos de un único lote y se eligen las operaciones y
-  componentes de la hoja de ruta.
-- **Encadenar tras una orden de fabricación.** La orden de reproceso (orden nueva) se planifica por
-  defecto **a continuación de una orden de fabricación del mismo material**, en su misma línea
-  (sin cambio de formato), empezando cuando ésta termina. Se elige en el pop-up de operaciones
-  (*Encadenar*) o desde el desglose **Planificado** con *♻ Reprocesar a continuación*. También
-  puede dejarse *sin encadenar* (sin fecha, en el puesto del material).
-- La orden aparece en *Control de Producción* justo detrás de la orden elegida y en el desglose
-  *Planificado* del material; los motivos incluidos quedan marcados con su nº de orden y no se
-  pueden volver a seleccionar. Desde *Control de Producción* la orden solo se **libera**.
-- La duración del reproceso es una **estimación de ejemplo** (`CADENCIA_REP_UD_H`); con datos reales
-  vendría de los tiempos de la hoja de ruta. No se desplazan las órdenes posteriores de la línea.
+- **Necesidades Reproceso → Generar Línea.** Se marcan los motivos de **un único lote**, se eligen
+  las operaciones y componentes de la hoja de ruta y se **genera una línea** en *Control de
+  Producción*, todavía **sin nº de orden ni fechas**.
+- **Encadenar tras una orden de fabricación.** Por defecto la línea se coloca **a continuación de una
+  orden de fabricación del mismo material**, en su misma línea (sin cambio de formato). Se elige en
+  el pop-up de operaciones (*Encadenar*) o desde el desglose **Planificado** con *♻ Generar línea a
+  continuación*. También puede dejarse *sin encadenar* (en el puesto del material).
+- **Control de Producción → Crear Orden de Reproceso.** Sobre las líneas de reproceso seleccionadas
+  se asigna el nº de orden y se **calculan inicio y fin**: inicio = fin de la orden anterior de la
+  secuencia (la de fabricación encadenada o el reproceso anterior); sin encadenar = fin de la última
+  orden del puesto. Después la orden se **libera** (*Liberar Orden de Reproceso*).
+- Estados: *Línea reproceso* → *Orden creada* → *Orden liberada*. El desglose *Planificado* muestra
+  los reprocesos detrás de su orden; los motivos incluidos quedan marcados (nº de orden o «línea sin
+  orden») y no se pueden volver a seleccionar.
+- La duración es una **estimación de ejemplo** (`CADENCIA_REP_UD_H`); con datos reales vendría de los
+  tiempos de la hoja de ruta. No se desplazan las órdenes posteriores de la línea.
