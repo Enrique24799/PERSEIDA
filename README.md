@@ -4,7 +4,7 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 
 - `gantt-tiempo-cambio.html` — Gantt de tiempos de cambio por línea.
 - `OUTPUT_PANTALLA_VENTAS.html` — Pantalla de ventas con la propuesta de carga de camiones.
-- `GESTION_DE_ENVASADOS.html` — Control de Producción + Necesidades de Reproceso.
+- `GESTION_DE_ENVASADOS.html` — Control de Producción + Necesidades (MTS / MTO / Reproceso).
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
@@ -66,27 +66,35 @@ totales de volumen/peso se muestran una sola vez por camión.
 Para conectar con datos reales basta sustituir `MATERIALS` / `genDemanda()` por los datos reales y,
 si procede, `runAlgo()` por la llamada al algoritmo real.
 
-## `GESTION_DE_ENVASADOS.html` — Necesidades de Reproceso
+## `GESTION_DE_ENVASADOS.html` — Necesidades (MTS / MTO / Reproceso)
 
-Muestra los materiales con stock bloqueado a los que les falta alguna operación de la orden
-(etiquetado, estuchado…) para preparar su reproceso.
+La pestaña **Necesidades** reproduce la pantalla de necesidades de GPP (previsión **MTS** y una línea
+por pedido **MTO**) e integra en la **misma rejilla** las necesidades de **reproceso**, para no tener
+otra pantalla de necesidades.
 
-- **Jerarquía:** nivel 1 *material* (puesto de trabajo, estrategia, 1ª planificación, planificado,
-  stock bloqueado) → nivel 2 *lote* (cada lote se bloquea con sus propios motivos) → nivel 3
-  *motivo de bloqueo* → nivel 4 *matrícula / ubicación*.
-- **Necesidades Reproceso → Generar Línea.** Se marcan los motivos de **un único lote**, se eligen
-  las operaciones y componentes de la hoja de ruta y se **genera una línea** en *Control de
-  Producción*, todavía **sin nº de orden ni fechas**.
-- **Encadenar tras una orden de fabricación.** Por defecto la línea se coloca **a continuación de una
-  orden de fabricación del mismo material**, en su misma línea (sin cambio de formato). Se elige en
-  el pop-up de operaciones (*Encadenar*) o desde el desglose **Planificado** con *♻ Generar línea a
-  continuación*. También puede dejarse *sin encadenar* (en el puesto del material).
-- **Control de Producción → Crear Orden de Reproceso.** Sobre las líneas de reproceso seleccionadas
-  se asigna el nº de orden y se **calculan inicio y fin**: inicio = fin de la orden anterior de la
-  secuencia (la de fabricación encadenada o el reproceso anterior); sin encadenar = fin de la última
-  orden del puesto. Después la orden se **libera** (*Liberar Orden de Reproceso*).
-- Estados: *Línea reproceso* → *Orden creada* → *Orden liberada*. El desglose *Planificado* muestra
-  los reprocesos detrás de su orden; los motivos incluidos quedan marcados (nº de orden o «línea sin
-  orden») y no se pueden volver a seleccionar.
-- La duración es una **estimación de ejemplo** (`CADENCIA_REP_UD_H`); con datos reales vendría de los
-  tiempos de la hoja de ruta. No se desplazan las órdenes posteriores de la línea.
+- **Cinta como GPP:** fechas, *Stock Crítico*, *Agrupar*, *Ocultar Pedidos ya Planificados*, filtro de
+  puesto + *Todos*, y *Detalle / Crear Fabricación / Crear Fabricación Futura* (estos son demo).
+- **Nuevo — Tipo de Necesidad:** *Todas · MTS · MTO · ♻ Reproceso* (con contadores) y
+  *Solo motivos reprocesables*.
+- **Nuevo — Generar Línea Reproceso** en Operaciones.
+- **Rejilla:** columnas de GPP + columnas nuevas (marcadas con ★): *Tipo Necesidad*, *Planificado*,
+  *Fecha / Línea 1ª Planif.*, *Stock Bloqueado* y *Cant. a Reprocesar*. Por material salen sus filas
+  MTS/MTO y, detrás, una fila **♻ REPROCESO** (cantidad = stock bloqueado reprocesable pendiente) que
+  se despliega en *lote → motivo de bloqueo → matrícula / ubicación*. Las filas MTS se despliegan en la
+  previsión por mes del rango de fechas.
+- **Motivos reprocesables:** maestro de ejemplo `MOTIVO_REPROCESO` (motivo → operación que falta, p. ej.
+  *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
+  que se desactive *Solo motivos reprocesables*.
+- **Flujo de reproceso:** se marcan los motivos de **un único lote** → *Generar Línea Reproceso* →
+  operaciones y componentes de la hoja de ruta + **Encadenar** tras una orden de fabricación del
+  material (misma línea, sin cambio de formato; también desde *Planificado* con *♻ Generar línea a
+  continuación*) → se genera una **línea en Control de Producción sin orden ni fechas**.
+- **Control de Producción → Crear Orden de Reproceso:** asigna el nº de orden y **calcula inicio y fin**
+  (inicio = fin de la orden anterior de la secuencia; sin encadenar = fin de la última orden del
+  puesto). Después, *Liberar Orden de Reproceso*. Estados: *Línea reproceso → Orden creada → Orden
+  liberada*. Los motivos incluidos quedan marcados y no se pueden volver a seleccionar.
+
+Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de GPP; las de los
+materiales de Control de Producción, el stock bloqueado, las hojas de ruta, el reparto mensual de la
+previsión y la duración del reproceso (`CADENCIA_REP_UD_H`) son **de ejemplo**. No se desplazan las
+órdenes posteriores de la línea.

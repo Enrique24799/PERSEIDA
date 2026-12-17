@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Gestión de Envasados — Control de Producción</title>
+<title>Gestión de Envasados — Control de Producción y Necesidades</title>
 <style>
   :root {
     --border: #c9d3df;
@@ -398,6 +398,48 @@
   .repord { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 10px;
             font-weight: 700; background: #e7f0fd; color: #1f5fc0; }
   tr.motrow.done td { color: #8a97a6; }
+
+  /* ===================== Necesidades (GPP) — MTS / MTO / Reproceso ===================== */
+  .fechas { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .fechas label { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .fechas input { font-size: 12px; padding: 3px 5px; border: 1px solid #a9b8cb; border-radius: 3px; width: 132px; }
+  .filtros { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+  .filtros select { font-size: 12px; padding: 4px 6px; width: 180px; border: 1px solid #a9b8cb; border-radius: 3px; background: #fff; }
+  .tipogrp { display: flex; flex-direction: column; gap: 9px; align-items: flex-start; padding-top: 2px; }
+  .seg { display: inline-flex; border: 1px solid #a9b8cb; border-radius: 4px; overflow: hidden; }
+  .seg button { font-size: 11.5px; padding: 5px 10px; border: none; border-right: 1px solid #cdd7e3;
+                background: #fff; cursor: pointer; color: #2c3a4b; }
+  .seg button:last-child { border-right: none; }
+  .seg button:hover { background: #eef4fc; }
+  .seg button.on { background: #2f80ed; color: #fff; font-weight: 600; }
+  .seg button.rep.on { background: #c0392b; }
+  .seg .cnt { opacity: .75; font-weight: 400; margin-left: 4px; }
+  .groupbar { display: flex; background: #f4f7fb; border-bottom: 1px solid var(--border);
+              padding: 6px 10px; font-size: 11.5px; color: #5f7086; }
+  .groupbar .legend { margin-left: auto; }
+  .star, table.nec2 thead th.nuevo::after { color: #c0392b; }
+  table.nec2 thead th.nuevo::after { content: " ★"; font-size: 10px; }
+  table.nec2 td.pedido { font-family: "Consolas", monospace; font-weight: 700; font-size: 11px; }
+  table.nec2 td.pedido.pink { background: #f9d6d6 !important; }
+  table.nec2 td.pedido.rep { background: #fbe6e6 !important; color: #a5281c; }
+  table.nec2 td.cliente { white-space: normal; min-width: 210px; font-size: 11px; font-weight: 600; }
+  table.nec2 td.cliente.rep { color: #a5281c; font-weight: 500; }
+  table.nec2 td.codigo { font-weight: 700; }
+  table.nec2 td.b { font-weight: 700; }
+  table.nec2 .editic { color: #9aa8b8; margin-right: 5px; }
+  .tipo { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 700; }
+  .tipo.t-MTS { background: #e7f0fd; color: #1f5fc0; }
+  .tipo.t-MTO { background: #fdf0dc; color: #9a5b00; }
+  .tipo.t-REP { background: #fbe6e6; color: #a5281c; }
+  table.nec2 tbody tr.reprow2 td { border-top: 1px solid #f1c4bf; }
+  table.nec2 tbody tr.prevrow td { background: #fbfdff; color: #3a4a5c; }
+  td.prevname { padding-left: 26px !important; font-weight: 400 !important; }
+  td.prevname::before { content: "↳ "; color: #9aa8b8; }
+  .opchip { margin-left: 6px; font-size: 10px; color: #1e7a44; background: #e3f5ea; padding: 0 6px;
+            border-radius: 8px; font-weight: 600; white-space: nowrap; }
+  .opchip.no { color: #8a97a6; background: #eceff3; }
+  table.nec2 td.lotecell, table.nec2 td.motname2, table.nec2 td.matriname { font-size: 12px; }
+  table.nec2 td.motname2, table.nec2 td.matriname { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -406,7 +448,7 @@
   <!-- ===================== Pestañas de documento ===================== -->
   <div class="doctab">
     <span class="tab active" data-view="control"><span class="dot">◉</span> Control de Producción <span class="close">✕</span></span>
-    <span class="tab" data-view="necesidades"><span class="dot">◉</span> Necesidades Reproceso <span class="close">✕</span></span>
+    <span class="tab" data-view="necesidades"><span class="dot">◉</span> Necesidades <span class="close">✕</span></span>
   </div>
 
   <!-- ===================== VISTA: Control de Producción ===================== -->
@@ -533,52 +575,111 @@
   </div>
   </div><!-- /viewControl -->
 
-  <!-- ===================== VISTA: Necesidades Reproceso ===================== -->
+  <!-- ===================== VISTA: Necesidades (GPP) — MTS / MTO / Reproceso ===================== -->
   <div class="view" id="viewNecesidades" hidden>
 
-    <!-- Barra de funcionalidades -->
-    <div class="nec-toolbar">
-      <button class="nbtn primary" id="necCrear">♻ Generar Línea de Reproceso</button>
-      <span class="sep"></span>
-      <button class="nbtn" data-nec="selnone">☐ Quitar selección</button>
-      <span class="sep"></span>
-      <button class="nbtn" data-nec="expand">⊞ Expandir todo</button>
-      <button class="nbtn" data-nec="collapse">⊟ Contraer todo</button>
-      <span class="spacer"></span>
-      <input type="text" id="necSearch" placeholder="Buscar material / motivo..." />
+    <div class="ribbon-tabrow"><span class="rtab">Menu</span></div>
+    <div class="ribbon">
+      <!-- Opciones de búsqueda (como GPP) -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="searchopts">
+            <div class="fechas">
+              <label>Fecha Inicio: <input type="date" id="necIni" value="2026-12-01"></label>
+              <label>Fecha Final : <input type="date" id="necFin" value="2027-01-31"></label>
+            </div>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" data-necdemo="Stock Crítico"><span class="switch"></span> Stock Crítico</label>
+              <label class="toggle"><input type="checkbox" data-necdemo="Agrupar"><span class="switch"></span> Agrupar</label>
+              <label class="toggle"><input type="checkbox" data-necdemo="Ocultar Pedidos ya Planificados"><span class="switch"></span> Ocultar Pedidos ya Planificados</label>
+            </div>
+            <button class="refresh-btn" id="necRefresh" title="Refrescar">⟳</button>
+          </div>
+        </div>
+        <div class="rtitle">Opciones de Búsqueda</div>
+      </div>
+
+      <!-- Filtros (como GPP): puesto + Todos -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="filtros">
+            <select id="necPuesto" title="Puesto de trabajo"></select>
+            <label class="toggle"><input type="checkbox" id="necTodos" checked><span class="switch"></span> Todos</label>
+          </div>
+        </div>
+        <div class="rtitle">Filtros</div>
+      </div>
+
+      <!-- NUEVO: tipo de necesidad -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="tipogrp">
+            <div class="seg" id="necSeg">
+              <button data-tipo="todas" class="on">Todas<span class="cnt"></span></button>
+              <button data-tipo="MTS">MTS<span class="cnt"></span></button>
+              <button data-tipo="MTO">MTO<span class="cnt"></span></button>
+              <button data-tipo="REP" class="rep">♻ Reproceso<span class="cnt"></span></button>
+            </div>
+            <label class="toggle" title="Oculta motivos que no se resuelven con una operación de envasado (cuarentenas, KO calidad, robo, recuento…)">
+              <input type="checkbox" id="necSoloRep" checked><span class="switch"></span> Solo motivos reprocesables</label>
+          </div>
+        </div>
+        <div class="rtitle">Tipo de Necesidad</div>
+      </div>
+
+      <!-- Operaciones (como GPP) + Generar Línea Reproceso -->
+      <div class="rgroup" style="border-right:none">
+        <div class="rbody">
+          <button class="rbtn" data-necop="Detalle"><span class="ic">🗂</span><span class="lb">Detalle</span></button>
+          <button class="rbtn" data-necop="Crear Fabricación"><span class="ic">🏭</span><span class="lb">Crear Fabricación</span></button>
+          <button class="rbtn" data-necop="Crear Fabricación Futura"><span class="ic">📅</span><span class="lb">Crear Fabricación Futura</span></button>
+          <button class="rbtn" data-necop="rep" id="necCrear"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Generar Línea Reproceso</span></button>
+        </div>
+        <div class="rtitle">Operaciones</div>
+      </div>
     </div>
 
-    <div class="nec-hint">
-      Jerarquía: <b>material</b> → <b>lote</b> → <b>motivo de bloqueo</b> → <b>matrícula / ubicación</b>.
-      Marque los motivos de <b>un único lote</b> y pulse <b>Generar Línea de Reproceso</b>: se elegirán las
-      <b>operaciones y componentes</b> de la hoja de ruta y se generará una <b>línea</b> en
-      <em>Control de Producción</em> (todavía <b>sin orden</b> ni fechas), con ese lote y en el <b>puesto de
-      trabajo</b> indicado (el puesto solo se edita a nivel de material). Por defecto la línea se
-      <b>encadena a continuación de una orden de fabricación del material</b> (misma línea, mismo formato);
-      también puede elegirse desde <b>Planificado</b> con <b>♻ Generar línea a continuación</b>. En
-      <em>Control de Producción</em> se <b>crea la orden</b> (se calculan inicio y fin) y después se <b>libera</b>.
+    <div class="subbar">
+      <span class="spacer"></span>
+      <span class="item" data-necdemo="Column Chooser">▦ Column Chooser</span>
+      <span class="item" data-necdemo="Export to">⤓ Export to</span>
+    </div>
+    <div class="searchrow">
+      <input type="text" id="necSearch" placeholder="Enter text to search..." />
+    </div>
+    <div class="groupbar">
+      Drag a column header here to group by that column
+      <span class="legend"><span class="star">★</span> columna nueva respecto a GPP</span>
     </div>
 
     <!-- Rejilla de necesidades -->
     <div class="gridwrap">
-      <table class="grid nec-grid">
+      <table class="grid nec-grid nec2">
         <thead>
           <tr>
             <th class="exp"></th>
-            <th class="chk"></th>
+            <th class="chk">#</th>
+            <th>Semi</th>
+            <th>Pedido</th>
+            <th>Nombre Cliente</th>
             <th>Código</th>
             <th>Material Fab.</th>
-            <th>Material / Lote / Motivo / Matrícula</th>
-            <th>Ubicación</th>
+            <th>Semielaborado</th>
+            <th>Material</th>
             <th>Opciones Puestos</th>
             <th>Estrategia</th>
-            <th>Grupo Planif.</th>
-            <th>Fecha 1ª Planif.</th>
-            <th>Línea 1ª Planif.</th>
-            <th class="plan2">Planificado</th>
-            <th class="bloq">Stock Bloqueado</th>
-            <th class="plan">Cant. a Reprocesar</th>
+            <th class="nuevo">Tipo Necesidad</th>
+            <th>Grupo Planif</th>
+            <th>Cantidad Previsión/Pedido</th>
+            <th>Stock Seguridad</th>
+            <th>Unidades Expedidas Pedido</th>
+            <th class="plan2 nuevo">Planificado</th>
+            <th class="nuevo">Fecha 1ª Planif.</th>
+            <th class="nuevo">Línea 1ª Planif.</th>
+            <th class="bloq nuevo">Stock Bloqueado</th>
+            <th class="plan nuevo">Cant. a Reprocesar</th>
           </tr>
+          <tr class="filterrow" id="necFilterRow"></tr>
         </thead>
         <tbody id="necBody"></tbody>
       </table>
@@ -792,7 +893,8 @@ const BLOQ_MAT = (() => {
 
 /* ---------- Puestos de trabajo (opciones) ----------
    Líneas internas (L1…L6) y centros externos / maquila (nombres). */
-const PUESTOS = ['L1','L2','L3','L4','L5','L6','SANCHEZ ANTUNEZ S.L','ALMUDENA MENDEZ MORALES'];
+const PUESTOS = ['L1','L2','L3','L4','L5','L6','L7','L18','ENVTARR1','SANCHEZ ANTUNEZ S.L','ALMUDENA MENDEZ MORALES',
+                 'EMILIO BALLESTEROS VENEGAS','LIMAS MORALES C.B.'];
 function puestoPorDefecto(mat){
   let s = 0; for (const c of mat) s = (s * 17 + c.charCodeAt(0)) >>> 0;
   return 'L' + (1 + (s % 6));
@@ -897,7 +999,7 @@ function parseFecha(s){
   return new Date(y, m - 1, d, hh, mm, ss);
 }
 
-/* Materiales agregados para Necesidades Reproceso: UNA línea por material, con
+/* Materiales agregados para Necesidades: UNA entrada por material, con
    jerarquía nivel 2 LOTE → nivel 3 MOTIVO de bloqueo → nivel 4 MATRÍCULA/UBICACIÓN.
    - Planificado: solo órdenes EN MARCHA o PLANIFICADAS (excluye finalizadas).
    - 1ª Planificación: inicio y línea de la primera orden planificada pendiente. */
@@ -930,7 +1032,7 @@ const NECMAT = (() => {
     e.fecha1 = p ? p.ini : '';
     e.linea1 = p ? p.linea : '';
   });
-  return arr.filter(e => e.bloq > 0);   // solo materiales con stock bloqueado
+  return arr;
 })();
 
 /* estado de la pantalla Necesidades Reproceso */
@@ -1411,23 +1513,94 @@ $('#opsClose').addEventListener('click', cerrarOperaciones);
 $('#opsOverlay').addEventListener('click', e => { if (e.target.id === 'opsOverlay') cerrarOperaciones(); });
 
 /* ===================================================================
-   PANTALLA: NECESIDADES REPROCESO
+   PANTALLA: NECESIDADES (como GPP) — MTS (previsión), MTO (una línea por
+   pedido) y, en la misma rejilla, REPROCESO (lote → motivo → matrícula).
    =================================================================== */
-function necMateriales(){
-  // una línea por material con stock bloqueado (dataset agregado NECMAT)
-  return NECMAT.map((r, i) => ({ r, i }));
-}
-function necCoincide(o){
-  if (!necBusqueda) return true;
-  const blob = (o.r.mat + ' ' + o.r.nom + ' ' + o.r.matfab + ' ' +
-    o.r.lotes.map(l => l.lote + ' ' + l.motivos.map(m => m.motivo).join(' ')).join(' ')).toLowerCase();
-  return blob.includes(necBusqueda);
-}
-function puestoOptions(sel){
-  return PUESTOS.map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('');
-}
+/* 2 decimales con separador de miles siempre (es-ES no agrupa los números de 4 cifras) */
+const nf2 = n => {
+  const [ent, dec] = Math.abs(n).toFixed(2).split('.');
+  return (n < 0 ? '-' : '') + ent.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + dec;
+};
+const TIPO_LBL = { MTS: 'Previsión', MTO: 'Pedido', REP: 'Reproceso' };
 
-/* ---------- Selección: clave "material:lote:motivo" ---------- */
+/* Maestro de motivos REPROCESABLES (ejemplo) → operación de la hoja de ruta que falta.
+   Los motivos que no están aquí (cuarentenas, KO calidad, robo, recuento…) no son
+   reproceso de envasado y se ocultan con «Solo motivos reprocesables». */
+const MOTIVO_REPROCESO = {
+  'SIN ETIQUETA': ['ETIQUETADO'], 'CAMBIO ETIQUETA': ['ETIQUETADO'], 'SIN ETIQUETA DE SEGURIDAD': ['ETIQUETADO'],
+  'CAMBIO DE MARCA': ['ETIQUETADO'], 'CAMBIO ETIQUETA CAJA': ['ENCAJADO'],
+  'SIN ESTUCHE': ['ESTUCHADO'], 'ESTUCHAR': ['ESTUCHADO'], 'SIN ESTUCHE SIN CAJA': ['ESTUCHADO', 'ENCAJADO'],
+  'SIN CAJA': ['ENCAJADO'], 'ENCAJADO': ['ENCAJADO'], 'CAMBIO CAJAS': ['ENCAJADO'],
+  'CAJA BLANCA': ['ENCAJADO'], 'CAJA MAL ESTADO': ['ENCAJADO'], 'PALET GOLPEADO': ['FINAL'],
+  'PDTE REPROCESO PESOS BAJO': ['CONTROL PESO'], 'REPROCESO': [],
+};
+
+/* Necesidades de GPP (filas de la captura de la pantalla actual) */
+const DEMANDA_GPP = [
+  { mat:'70910188', matfab:'29324147', nom:'MAY SHOWER GEL COCO 400ML',              puesto:'L1', estr:'MTS', grupo:'083', cant:2956,  pink:true },
+  { mat:'70910187', matfab:'29324146', nom:'MAY SHOWER GEL FRUTOS ROJOS 400ML',      puesto:'L1', estr:'MTS', grupo:'083', cant:4325,  pink:true },
+  { mat:'70910179', matfab:'29323831', nom:'KOREA CREMA CORPORAL OLIVA 250ML',       puesto:'ENVTARR1', estr:'MTS', grupo:'015', cant:20000, pink:true },
+  { mat:'70910112', matfab:'29325040', nom:'LETI CREMA FACIAL AT4 50ML',             puesto:'SANCHEZ ANTUNEZ S.L', estr:'MTS', grupo:'126', cant:18100, semi:true },
+  { mat:'70910110', matfab:'29325039', nom:'LETI CREMA CORPORAL AT4 200ML',          puesto:'SANCHEZ ANTUNEZ S.L', estr:'MTS', grupo:'126', cant:30000, semi:true },
+  { mat:'70910108', matfab:'29325038', nom:'LETI LECHE CORPORAL 500ML', pedido:'10067300-10', cliente:'LETI PHARMA, S.L Unipersonal', puesto:'L18', estr:'MTO', grupo:'200', cant:12000, pink:true },
+  { mat:'70910108', matfab:'29325038', nom:'LETI LECHE CORPORAL 500ML', pedido:'10067299-10', cliente:'LETI PHARMA, S.L Unipersonal', puesto:'L18', estr:'MTO', grupo:'200', cant:6000,  pink:true },
+  { mat:'70910107', matfab:'29325071', nom:'MYLABEL CHAMPU CABELLO SENS 500ML',      puesto:'L7', estr:'MTS', grupo:'004', cant:18752, pink:true },
+  { mat:'70910106', matfab:'29325142', nom:'MYLABEL CHAMPU ANTICA CAB NORM 500ML 26', puesto:'L7', estr:'MTS', grupo:'004', cant:25500, pink:true },
+  { mat:'70910105', matfab:'29325141', nom:'MYLABEL CHAMPU ANTICA CAB GRASO 500ML 26', puesto:'L7', estr:'MTS', grupo:'004', cant:15034, pink:true },
+  { mat:'70910093', matfab:'29324274', nom:'CIEN LECHE SENSITIV SPF50 250ML AT/CH 27', puesto:'L7', estr:'MTS', grupo:'186', cant:10080 },
+  { mat:'70910092', matfab:'29324307', nom:'CIEN CR SOL SPORT/ANTI 75ML HU/RS/MK 27',  puesto:'SANCHEZ ANTUNEZ S.L', estr:'MTS', grupo:'126', cant:728, semi:true, pink:true },
+  { mat:'70910089', matfab:'29325084', nom:'CIEN AFTERSUN INTEN/ALOE 250 CH/DK 27',    puesto:'L2', estr:'MTS', grupo:'187', cant:1056, pink:true },
+  { mat:'70910088', matfab:'29325084', nom:'CIEN AFTERSUN INTEN/ALOE 250 HU/RS/MK 27', puesto:'L2', estr:'MTS', grupo:'187', cant:728,  pink:true },
+  { mat:'70910087', matfab:'29323479', nom:'CLAY VIAL FRAGA PUISANT WOMAN 2ML 3316', pedido:'10067100-50', cliente:'INDUSTRIAS CRISTIAN LAY S.A.', puesto:'EMILIO BALLESTEROS VENEGAS', estr:'MTO', grupo:'126', cant:3500, pink:true },
+  { mat:'70910081', matfab:'29325180', nom:'CLAY ACTIVADOR DE RIZOS 200ML 27 84729', pedido:'10066955-30', cliente:'INDUSTRIAS CRISTIAN LAY S.A.', puesto:'EMILIO BALLESTEROS VENEGAS', estr:'MTO', grupo:'181', cant:5000, pink:true },
+  { mat:'70910080', matfab:'29325181', nom:'CLAY ACOND DE NO ENJUAGUE 100ML 27 84728', pedido:'10066955-20', cliente:'INDUSTRIAS CRISTIAN LAY S.A.', puesto:'LIMAS MORALES C.B.', estr:'MTO', grupo:'024', cant:5000, pink:true },
+];
+
+/* Demanda de cada material: los de Control de Producción (ejemplo: MTO si tienen pedido,
+   si no MTS con una previsión) + las filas de GPP. */
+(function cargarDemanda(){
+  NECMAT.forEach(e => {
+    const filas = ROWS.filter(r => r.mat === e.mat && r.tipo !== 'reproceso');
+    const ped = filas.filter(r => r.pedido);
+    if (ped.length){
+      e.estrategia = 'MTO';
+      e.demanda = ped.map(r => ({ tipo: 'MTO', pedido: r.pedido, cliente: 'CLIENTE EJEMPLO S.A.',
+                                  cant: r.plan, puesto: r.linea, semi: r.semi }));
+    } else {
+      e.demanda = [{ tipo: 'MTS', pedido: '0', cliente: '', puesto: e.linea1 || e.puesto,
+                     cant: Math.max(1000, Math.round(e.planificado * 1.2 / 100) * 100),
+                     semi: filas.some(r => r.semi), pink: e.planificado === 0 }];
+    }
+  });
+  DEMANDA_GPP.forEach(d => {
+    let e = NECMAT.find(x => x.mat === d.mat);
+    if (!e){
+      e = { mat: d.mat, matfab: d.matfab, nom: d.nom, fmt: '', estrategia: d.estr, grupoPlanif: d.grupo,
+            puesto: d.puesto, opcPuestos: PUESTOS, ordenes: [], lotes: [], bloqDet: [], bloq: 0,
+            planificado: 0, fecha1: '', linea1: '', demanda: [] };
+      NECMAT.push(e);
+    }
+    e.demanda.push({ tipo: d.estr, pedido: d.pedido || '0', cliente: d.cliente || '', cant: d.cant,
+                     puesto: d.puesto, semi: !!d.semi, pink: !!d.pink });
+  });
+})();
+
+/* estado de la pantalla */
+let necExpPrev = new Set();    // previsiones MTS desplegadas "i:k"
+let necDSel    = new Set();    // necesidades MTS/MTO seleccionadas "i:k"
+let necTipo    = 'todas';      // todas | MTS | MTO | REP
+let necSoloRep = true;         // solo motivos reprocesables
+let necPuesto  = '';           // filtro de puesto ('' = Todos)
+let necColF    = {};           // filtros por columna
+
+/* ---------- Reproceso: motivos visibles / cantidades ---------- */
+const esReprocesable = m => Object.prototype.hasOwnProperty.call(MOTIVO_REPROCESO, m.motivo);
+const motivosVis = lo => lo.motivos.map((m, j) => ({ m, j })).filter(x => !necSoloRep || esReprocesable(x.m));
+const lotesVis   = e  => e.lotes.map((lo, l) => ({ lo, l })).filter(x => motivosVis(x.lo).length);
+/* cantidad pendiente de reprocesar (motivos visibles que aún no están en una línea) */
+const cantRep = e => lotesVis(e).reduce((s, { lo }) =>
+  s + motivosVis(lo).reduce((t, { m }) => t + (m.repRow ? 0 : m.cant), 0), 0);
+
 const kMot = (i, l, j) => `${i}:${l}:${j}`;
 function sumSelLote(i, l){
   return NECMAT[i].lotes[l].motivos.reduce((s, m, j) => s + (necSel.has(kMot(i, l, j)) ? m.cant : 0), 0);
@@ -1435,7 +1608,7 @@ function sumSelLote(i, l){
 function sumSelMat(i){
   return NECMAT[i].lotes.reduce((s, lo, l) => s + sumSelLote(i, l), 0);
 }
-/* lotes distintos presentes en la selección → control "una orden = un lote" */
+/* lotes distintos presentes en la selección → control "una línea = un lote" */
 function lotesSeleccionados(){
   const m = new Map();
   necSel.forEach(k => {
@@ -1444,153 +1617,265 @@ function lotesSeleccionados(){
   });
   return [...m.values()];
 }
+function puestoOptions(sel){
+  const ops = PUESTOS.includes(sel) ? PUESTOS : [sel, ...PUESTOS];
+  return ops.map(p => `<option ${p === sel ? 'selected' : ''}>${p}</option>`).join('');
+}
 
+/* ---------- Filas de nivel 1: una por necesidad MTS / MTO y una de REPROCESO por material ---------- */
+function necCampos(f){
+  const e = f.e, d = f.d || {};
+  return {
+    pedido: f.tipo === 'REP' ? 'REPROCESO' : d.pedido, cliente: f.tipo === 'REP' ? 'stock bloqueado' : d.cliente,
+    mat: e.mat, matfab: e.matfab, nom: e.nom, puesto: f.d ? d.puesto : e.puesto,
+    estr: e.estrategia, tipo: TIPO_LBL[f.tipo], grupo: e.grupoPlanif,
+  };
+}
+function necFilas(ignorarTipo){
+  const out = [];
+  NECMAT.map((e, i) => ({ e, i }))
+    .sort((a, b) => b.e.mat.localeCompare(a.e.mat))          // como GPP: código descendente
+    .forEach(({ e, i }) => {
+      (e.demanda || []).forEach((d, k) => out.push({ tipo: d.tipo, e, i, d, k }));
+      if (lotesVis(e).length) out.push({ tipo: 'REP', e, i });   // reproceso, detrás de su demanda
+    });
+  return out.filter(f => {
+    if (!ignorarTipo && necTipo !== 'todas' && f.tipo !== necTipo) return false;
+    const c = necCampos(f);
+    if (necPuesto && c.puesto !== necPuesto) return false;
+    for (const k in necColF) if (!String(c[k] ?? '').toLowerCase().includes(necColF[k])) return false;
+    if (necBusqueda){
+      let blob = Object.values(c).join(' ');
+      if (f.tipo === 'REP') blob += ' ' + lotesVis(f.e).map(({ lo }) =>
+        lo.lote + ' ' + motivosVis(lo).map(({ m }) => m.motivo).join(' ')).join(' ');
+      if (!blob.toLowerCase().includes(necBusqueda)) return false;
+    }
+    return true;
+  });
+}
+
+/* fila de filtros por columna (índice de columna → campo) */
+const NEC_FCOLS = [null, null, null, 'pedido', 'cliente', 'mat', 'matfab', null, 'nom', 'puesto', 'estr', 'tipo', 'grupo',
+                   null, null, null, null, null, null, null, null];
+function necBuildFilterRow(){
+  const fr = $('#necFilterRow');
+  fr.innerHTML = NEC_FCOLS.map(k => `<th>${k ? `<input type="text" data-nf="${k}">` : ''}</th>`).join('');
+  fr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    const v = e.target.value.trim().toLowerCase();
+    if (v) necColF[e.target.dataset.nf] = v; else delete necColF[e.target.dataset.nf];
+    necRender();
+  }));
+}
+
+/* reparto de la previsión MTS por mes dentro del rango de fechas (ejemplo) */
+function previsionMeses(e, cant){
+  const ini = new Date($('#necIni').value || '2026-12-01'), fin = new Date($('#necFin').value || '2027-01-31');
+  const meses = [];
+  for (let d = new Date(ini.getFullYear(), ini.getMonth(), 1); d <= fin && meses.length < 12; d.setMonth(d.getMonth() + 1))
+    meses.push(new Date(d));
+  if (!meses.length) return [];
+  let s = 0; for (const c of e.mat) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const w = meses.map((_, k) => 2 + ((s >> (k * 3)) & 7));
+  const tot = w.reduce((a, b) => a + b, 0);
+  let resto = cant;
+  return meses.map((m, k) => {
+    const c = k === meses.length - 1 ? resto : Math.round(cant * w[k] / tot);
+    resto -= c;
+    return { mes: m.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }), cant: c };
+  });
+}
+
+const vac = n => '<td></td>'.repeat(n);
 function necRender(){
   const tb = $('#necBody');
-  const mats = necMateriales().filter(necCoincide);
-  if (!mats.length){
-    tb.innerHTML = `<tr><td colspan="14" style="padding:26px;text-align:center;color:#8494a6">Sin materiales con stock bloqueado.</td></tr>`;
-    $('#necCount').textContent = ''; return;
-  }
+  const filas = necFilas();
   let html = '';
-  mats.forEach(({ r, i }) => {
-    /* ---- Nivel 1: MATERIAL (aquí se ve y edita el puesto de trabajo) ---- */
-    const expM  = necExpMat.has(String(i));
+  filas.forEach(f => {
+    const { e, i } = f;
+    const pl = e.ordenes.length
+      ? `<span class="lnk2" data-ord="${i}" title="Ver órdenes en marcha / planificadas">${nf0(e.planificado)}</span>`
+      : `<span class="zero">0</span>`;
+    const bl = e.bloq
+      ? `<span class="lnk" data-bloqn="${i}" title="Ver desglose por motivo">${nf0(e.bloq)}</span>`
+      : `<span class="zero">0</span>`;
+    const comunes = `
+      <td class="mono codigo">${e.mat}</td>
+      <td class="mono">${e.matfab}</td>
+      <td></td>
+      <td class="matdesc">${e.nom}</td>`;
+    const planCols = `
+      <td class="plan2">${pl}</td>
+      <td class="mono">${e.fecha1 || ''}</td>
+      <td class="center">${e.linea1 || ''}</td>
+      <td class="bloq">${bl}</td>`;
+
+    if (f.tipo !== 'REP'){
+      /* ---- Necesidad MTS (previsión) o MTO (pedido), como en GPP ---- */
+      const d = f.d, key = i + ':' + f.k, sel = necDSel.has(key), exp = necExpPrev.has(key);
+      html += `<tr class="dmrow ${sel ? 'rsel' : ''}">
+        <td class="exp">${d.tipo === 'MTS' ? `<span class="expbtn" data-expprev="${key}">${exp ? '▼' : '▶'}</span>` : ''}</td>
+        <td class="chk"><span class="editic">✎</span><input type="checkbox" data-dsel="${key}" ${sel ? 'checked' : ''}></td>
+        <td class="chk"><input type="checkbox" ${d.semi ? 'checked' : ''} disabled></td>
+        <td class="pedido ${d.pink ? 'pink' : ''}">${d.pedido}</td>
+        <td class="cliente">${d.cliente}</td>
+        ${comunes}
+        <td>${d.puesto}</td>
+        <td>${e.estrategia}</td>
+        <td><span class="tipo t-${d.tipo}">${TIPO_LBL[d.tipo]}</span></td>
+        <td>${e.grupoPlanif}</td>
+        <td class="num">${nf2(d.cant)}</td>
+        <td class="num b">${nf2(0)}</td>
+        <td class="num">${nf2(0)}</td>
+        ${planCols}
+        <td class="planilla"></td>
+      </tr>`;
+      if (exp) previsionMeses(e, d.cant).forEach(p => {
+        html += `<tr class="prevrow">${vac(4)}<td class="cliente prevname">Previsión ${p.mes}</td>${vac(8)}
+          <td class="num">${nf2(p.cant)}</td>${vac(7)}</tr>`;
+      });
+      return;
+    }
+
+    /* ---- Necesidad de REPROCESO del material (stock bloqueado reprocesable) ---- */
+    const expM = necExpMat.has(String(i));
     const sumaM = sumSelMat(i);
-    html += `<tr class="matrow ${sumaM ? 'sel' : ''}">
+    const lv = lotesVis(e);
+    html += `<tr class="reprow2 ${sumaM ? 'rsel' : ''}">
       <td class="exp"><span class="expbtn" data-expmat="${i}">${expM ? '▼' : '▶'}</span></td>
       <td class="chk"></td>
-      <td class="mono">${r.mat}</td>
-      <td class="mono">${r.matfab}</td>
-      <td class="matdesc">${r.nom}</td>
-      <td></td>
-      <td><select class="puesto-sel" data-hdr="${i}" title="Puesto de trabajo del reproceso">${puestoOptions(r.puesto)}</select></td>
-      <td class="center">${r.estrategia}</td>
-      <td class="center">${r.grupoPlanif}</td>
-      <td class="mono">${r.fecha1 || '—'}</td>
-      <td class="center linea1">${r.linea1 || '—'}</td>
-      <td class="plan2">${r.ordenes.length
-          ? `<span class="lnk2" data-ord="${i}" title="Ver órdenes en marcha / planificadas">${nf0(r.planificado)}</span>`
-          : `<span class="zero">0</span>`}</td>
-      <td class="bloq"><span class="lnk" data-bloqn="${i}" title="Ver desglose por motivo">${nf0(r.bloq)}</span></td>
+      <td class="chk"></td>
+      <td class="pedido rep">♻ REPROCESO</td>
+      <td class="cliente rep">Stock bloqueado reprocesable · ${lv.length} lote(s)</td>
+      ${comunes}
+      <td><select class="puesto-sel" data-hdr="${i}" title="Puesto de trabajo del reproceso">${puestoOptions(e.puesto)}</select></td>
+      <td>${e.estrategia}</td>
+      <td><span class="tipo t-REP">Reproceso</span></td>
+      <td>${e.grupoPlanif}</td>
+      <td class="num">${nf2(cantRep(e))}</td>
+      <td></td><td></td>
+      ${planCols}
       <td class="planilla">${sumaM ? nf0(sumaM) : ''}</td>
     </tr>`;
     if (!expM) return;
 
-    r.lotes.forEach((lo, l) => {
-      /* ---- Nivel 2: LOTE (su check marca todos los motivos del lote) ---- */
-      const lk    = i + ':' + l;
-      const expL  = necExpLote.has(lk);
-      const nSelL = lo.motivos.filter((m, j) => necSel.has(kMot(i, l, j))).length;
-      const nLibL = lo.motivos.filter(m => !m.repRow).length;     // motivos sin línea de reproceso
-      const allL  = nSelL === nLibL && nLibL > 0;
-      const someL = nSelL > 0 && !allL;
+    lv.forEach(({ lo, l }) => {
+      /* ---- LOTE (su check marca todos los motivos libres del lote) ---- */
+      const lk = i + ':' + l, expL = necExpLote.has(lk);
+      const mv = motivosVis(lo);
+      const libres = mv.filter(({ m }) => !m.repRow);
+      const nSelL = libres.filter(({ j }) => necSel.has(kMot(i, l, j))).length;
+      const allL = libres.length > 0 && nSelL === libres.length, someL = nSelL > 0 && !allL;
       const sumaL = sumSelLote(i, l);
+      const cantL = mv.reduce((s, { m }) => s + m.cant, 0);
       html += `<tr class="loterow ${nSelL ? 'sel' : ''}">
         <td class="exp"><span class="expbtn" data-explote="${lk}">${expL ? '▼' : '▶'}</span></td>
         <td class="chk"><input type="checkbox" data-lotechk="${lk}" title="Seleccionar todos los motivos del lote"
-             ${allL ? 'checked' : ''} ${someL ? 'data-indet="1"' : ''} ${nLibL ? '' : 'disabled'}></td>
-        <td></td><td></td>
-        <td class="lotecell">Lote ${lo.lote}</td>
-        <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+             ${allL ? 'checked' : ''} ${someL ? 'data-indet="1"' : ''} ${libres.length ? '' : 'disabled'}></td>
+        ${vac(2)}<td class="cliente lotecell">Lote ${lo.lote}</td>${vac(8)}
+        <td class="num">${nf0(cantL)}</td>${vac(5)}
         <td class="bloq"><span class="zero">${nf0(lo.cant)}</span></td>
         <td class="planilla">${sumaL ? nf0(sumaL) : ''}</td>
       </tr>`;
       if (!expL) return;
 
-      lo.motivos.forEach((m, j) => {
-        /* ---- Nivel 3: MOTIVO de bloqueo del lote ---- */
-        const mk   = kMot(i, l, j);
-        const s    = necSel.has(mk);
-        const expO = necExpMot.has(mk);
+      mv.forEach(({ m, j }) => {
+        /* ---- MOTIVO de bloqueo (con la operación que falta) ---- */
+        const mk = kMot(i, l, j), s = necSel.has(mk), expO = necExpMot.has(mk);
+        const ops = MOTIVO_REPROCESO[m.motivo];
+        const chip = ops === undefined ? `<span class="opchip no">no reprocesable</span>`
+                   : `<span class="opchip">→ ${ops.length ? ops.join(' + ') : 'según hoja de ruta'}</span>`;
         const repTxt = m.repRow ? (m.repRow.oenv || 'línea sin orden') : '';
         html += `<tr class="motrow ${s ? 'sel' : ''} ${m.repRow ? 'done' : ''}">
           <td class="exp"><span class="expbtn" data-expmot="${mk}">${expO ? '▼' : '▶'}</span></td>
           <td class="chk"><input type="checkbox" data-motchk="${mk}" ${s ? 'checked' : ''}
                ${m.repRow ? `disabled title="Ya incluido en reproceso (${repTxt})"` : ''}></td>
-          <td></td><td></td>
-          <td class="motname2">${m.motivo}${m.repRow ? `<span class="repord" title="Reproceso en Control de Producción">♻ ${repTxt}</span>` : ''}</td>
-          <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
-          <td class="bloq"><span class="zero">${nf0(m.cant)}</span></td>
+          ${vac(2)}<td class="cliente motname2">${m.motivo}${chip}${m.repRow
+              ? `<span class="repord" title="Reproceso en Control de Producción">♻ ${repTxt}</span>` : ''}</td>${vac(8)}
+          <td class="num">${nf0(m.cant)}</td>${vac(6)}
           <td class="planilla">${s ? nf0(m.cant) : ''}</td>
         </tr>`;
         if (!expO) return;
-
-        /* ---- Nivel 4: MATRÍCULAS y ubicaciones ---- */
+        /* ---- MATRÍCULAS y ubicaciones ---- */
         m.matriculas.forEach(mt => {
-          html += `<tr class="matrirow">
-            <td class="exp"></td><td class="chk"></td>
-            <td></td><td></td>
-            <td class="matriname mono">${mt.matricula}</td>
-            <td class="ubic">${mt.ubic}</td>
-            <td></td><td></td><td></td><td></td><td></td><td></td>
-            <td class="bloq"><span class="zero">${nf0(mt.cant)}</span></td>
-            <td></td>
-          </tr>`;
+          html += `<tr class="matrirow">${vac(4)}
+            <td class="cliente matriname mono">${mt.matricula} · <span class="ubic">${mt.ubic}</span></td>${vac(8)}
+            <td class="num">${nf0(mt.cant)}</td>${vac(7)}</tr>`;
         });
       });
     });
   });
-  tb.innerHTML = html;
-
-  // checkboxes con estado indeterminado
+  tb.innerHTML = html || `<tr><td colspan="21" style="padding:26px;text-align:center;color:#8494a6">Sin necesidades para los criterios actuales.</td></tr>`;
   tb.querySelectorAll('input[data-indet]').forEach(cb => cb.indeterminate = true);
 
-  // lote: marca/desmarca todos sus motivos
+  // selección de necesidades MTS / MTO
+  tb.querySelectorAll('input[data-dsel]').forEach(cb => cb.addEventListener('change', e => {
+    const k = e.target.dataset.dsel;
+    if (e.target.checked) necDSel.add(k); else necDSel.delete(k);
+    necRender();
+  }));
+  // lote: marca/desmarca sus motivos visibles y libres
   tb.querySelectorAll('input[data-lotechk]').forEach(cb => cb.addEventListener('change', e => {
     const [i, l] = e.target.dataset.lotechk.split(':').map(Number);
-    NECMAT[i].lotes[l].motivos.forEach((m, j) => {
+    motivosVis(NECMAT[i].lotes[l]).forEach(({ m, j }) => {
       if (m.repRow) return;                                 // ya en una línea de reproceso
       if (e.target.checked) necSel.add(kMot(i, l, j)); else necSel.delete(kMot(i, l, j));
     });
     necRender();
   }));
-  // motivo: marca/desmarca
   tb.querySelectorAll('input[data-motchk]').forEach(cb => cb.addEventListener('change', e => {
     const k = e.target.dataset.motchk;
     if (e.target.checked) necSel.add(k); else necSel.delete(k);
     necRender();
   }));
-  // expandir / contraer los tres niveles
+  // expandir / contraer
   const toggle = (set, key) => { if (set.has(key)) set.delete(key); else set.add(key); necRender(); };
-  tb.querySelectorAll('.expbtn[data-expmat]').forEach(sp =>
-    sp.addEventListener('click', () => toggle(necExpMat, sp.dataset.expmat)));
-  tb.querySelectorAll('.expbtn[data-explote]').forEach(sp =>
-    sp.addEventListener('click', () => toggle(necExpLote, sp.dataset.explote)));
-  tb.querySelectorAll('.expbtn[data-expmot]').forEach(sp =>
-    sp.addEventListener('click', () => toggle(necExpMot, sp.dataset.expmot)));
+  tb.querySelectorAll('.expbtn[data-expprev]').forEach(sp => sp.addEventListener('click', () => toggle(necExpPrev, sp.dataset.expprev)));
+  tb.querySelectorAll('.expbtn[data-expmat]').forEach(sp => sp.addEventListener('click', () => toggle(necExpMat, sp.dataset.expmat)));
+  tb.querySelectorAll('.expbtn[data-explote]').forEach(sp => sp.addEventListener('click', () => toggle(necExpLote, sp.dataset.explote)));
+  tb.querySelectorAll('.expbtn[data-expmot]').forEach(sp => sp.addEventListener('click', () => toggle(necExpMot, sp.dataset.expmot)));
   // pop-ups de consulta
-  tb.querySelectorAll('.lnk[data-bloqn]').forEach(sp =>
-    sp.addEventListener('click', () => abrirBloqueo(NECMAT[+sp.dataset.bloqn])));
-  tb.querySelectorAll('.lnk2[data-ord]').forEach(sp =>
-    sp.addEventListener('click', () => abrirOrdenes(NECMAT[+sp.dataset.ord])));
-  // puesto de trabajo: solo a nivel de material
+  tb.querySelectorAll('.lnk[data-bloqn]').forEach(sp => sp.addEventListener('click', () => abrirBloqueo(NECMAT[+sp.dataset.bloqn])));
+  tb.querySelectorAll('.lnk2[data-ord]').forEach(sp => sp.addEventListener('click', () => abrirOrdenes(NECMAT[+sp.dataset.ord])));
+  // puesto del reproceso: a nivel de material
   tb.querySelectorAll('select[data-hdr]').forEach(sel => sel.addEventListener('change', e => {
     NECMAT[+e.target.dataset.hdr].puesto = e.target.value;
     necRender();
   }));
 
+  // contadores por tipo en el selector
+  const todas = necFilas(true);
+  const cnt = { todas: todas.length, MTS: 0, MTO: 0, REP: 0 };
+  todas.forEach(f => cnt[f.tipo]++);
+  document.querySelectorAll('#necSeg button').forEach(b => {
+    b.classList.toggle('on', b.dataset.tipo === necTipo);
+    b.querySelector('.cnt').textContent = `(${cnt[b.dataset.tipo]})`;
+  });
+
   const lotesSel = lotesSeleccionados();
-  const sumaTotal = mats.reduce((s, { i }) => s + sumSelMat(i), 0);
-  const avisoLotes = lotesSel.length > 1
-    ? `  ·  ⚠ ${lotesSel.length} lotes seleccionados (una orden solo puede llevar 1)` : '';
+  const sumaTotal = NECMAT.reduce((s, e, i) => s + sumSelMat(i), 0);
+  const avisoLotes = lotesSel.length > 1 ? `  ·  ⚠ ${lotesSel.length} lotes seleccionados (una línea de reproceso solo puede llevar 1)` : '';
   $('#necCount').textContent =
-    `Materiales: ${mats.length}  ·  Motivos seleccionados: ${necSel.size}  ·  ` +
-    `Cant. a reprocesar: ${nf0(sumaTotal)}${avisoLotes}`;
+    `Necesidades: ${filas.filter(f => f.tipo !== 'REP').length}  ·  Reproceso: ${filas.filter(f => f.tipo === 'REP').length}` +
+    `  ·  Seleccionadas: ${necDSel.size}  ·  Motivos: ${necSel.size}  ·  Cant. a reprocesar: ${nf0(sumaTotal)}${avisoLotes}`;
   $('#necDot').style.background = lotesSel.length > 1 ? '#d9534f' : '#27ae60';
-  $('#necCrear').disabled = necSel.size === 0;
 }
 
-/* Crear la ORDEN de reproceso desde Necesidades: valida un único lote y abre
-   el pop-up de operaciones / componentes de la hoja de ruta. */
+function necToast(msg, tipo){
+  toast(msg, tipo);
+  $('#necMsg').textContent = msg;
+  $('#necDot').style.background = tipo === 'warn' ? '#e0a800' : (tipo === 'bad' ? '#d9534f' : '#27ae60');
+}
+
+/* Generar la LÍNEA de reproceso: valida un único lote y abre el pop-up de
+   operaciones / componentes de la hoja de ruta. */
 function necCrearOrden(tras){
   if (!(tras && tras.row)) tras = null;      // llamado desde el botón: sin orden destino
   const lotesSel = lotesSeleccionados();
   if (!lotesSel.length){
-    toast('Marque los motivos de bloqueo del lote que quiere reprocesar', 'warn'); return;
+    necToast('Despliegue una necesidad ♻ REPROCESO y marque los motivos del lote a reprocesar', 'warn'); return;
   }
   if (lotesSel.length > 1){
-    toast(`Una línea de reproceso solo puede llevar UN lote (hay ${lotesSel.length} seleccionados)`, 'bad');
+    necToast(`Una línea de reproceso solo puede llevar UN lote (hay ${lotesSel.length} seleccionados)`, 'bad');
     return;
   }
   const { i, l } = lotesSel[0];
@@ -1605,25 +1890,32 @@ function necCrearOrden(tras){
   });
 }
 
-/* ---------- Barra de funcionalidades de Necesidades ---------- */
-$('#necCrear').addEventListener('click', necCrearOrden);
-$('#necSearch').addEventListener('input', e => { necBusqueda = e.target.value.trim().toLowerCase(); necRender(); });
-document.querySelectorAll('[data-nec]').forEach(b => b.addEventListener('click', () => {
-  const a = b.dataset.nec;
-  const mats = necMateriales().filter(necCoincide);
-  if (a === 'selnone') necSel.clear();
-  if (a === 'expand'){
-    mats.forEach(({ r, i }) => {
-      necExpMat.add(String(i));
-      r.lotes.forEach((lo, l) => {
-        necExpLote.add(i + ':' + l);
-        lo.motivos.forEach((m, j) => necExpMot.add(kMot(i, l, j)));
-      });
-    });
+/* ---------- Cinta de Necesidades ---------- */
+document.querySelectorAll('[data-necop]').forEach(b => b.addEventListener('click', () => {
+  const op = b.dataset.necop;
+  if (op === 'rep'){ necCrearOrden(); return; }
+  if (!necDSel.size){
+    necToast(necSel.size ? `«${op}» es para necesidades MTS / MTO; para reproceso use «Generar Línea Reproceso»`
+                         : `Seleccione al menos una necesidad para «${op}»`, 'warn');
+    return;
   }
-  if (a === 'collapse'){ necExpMat.clear(); necExpLote.clear(); necExpMot.clear(); }
-  necRender();
+  necToast(`${op} · ${necDSel.size} necesidad(es) (demo)`);
 }));
+document.querySelectorAll('[data-necdemo]').forEach(el => el.addEventListener('click', () =>
+  necToast(`${el.dataset.necdemo} (demo)`)));
+document.querySelectorAll('#necSeg button').forEach(b => b.addEventListener('click', () => {
+  necTipo = b.dataset.tipo; necRender();
+}));
+$('#necSoloRep').addEventListener('change', e => { necSoloRep = e.target.checked; necSel.clear(); necRender(); });
+$('#necPuesto').innerHTML = `<option value=""></option>` + PUESTOS.map(p => `<option>${p}</option>`).join('');
+$('#necPuesto').addEventListener('change', e => { necPuesto = e.target.value; $('#necTodos').checked = !necPuesto; necRender(); });
+$('#necTodos').addEventListener('change', e => {
+  if (e.target.checked){ necPuesto = ''; $('#necPuesto').value = ''; } else if (!necPuesto) e.target.checked = true;
+  necRender();
+});
+$('#necSearch').addEventListener('input', e => { necBusqueda = e.target.value.trim().toLowerCase(); necRender(); });
+['#necIni', '#necFin'].forEach(s => $(s).addEventListener('change', necRender));
+$('#necRefresh').addEventListener('click', () => { necDSel.clear(); necSel.clear(); necRender(); necToast('Necesidades refrescadas'); });
 
 /* ---------- Cambio de pestaña / vista ---------- */
 function cambiarVista(v){
@@ -1638,8 +1930,9 @@ document.querySelectorAll('.doctab .tab').forEach(t =>
 /* ---------- Init ---------- */
 buildFilterRow();
 render();
-// arranca con los materiales desplegados (lotes visibles) y los lotes plegados
-necExpMat = new Set(necMateriales().map(o => String(o.i)));
+// arranca con las necesidades de reproceso desplegadas (lotes visibles) y los lotes plegados
+necBuildFilterRow();
+necExpMat = new Set(NECMAT.map((e, i) => String(i)));
 necRender();
 toast('Gestión de Envasados cargada');
 </script>
