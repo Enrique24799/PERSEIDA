@@ -313,6 +313,7 @@
   table.nec-grid tbody tr.matrow:hover td { background: #eef5ff; }
   table.nec-grid tbody tr.matrow.sel td { background: #e6f0fb; }
   td.matdesc { background: #56b4d3 !important; color: #fff; font-weight: 600; white-space: normal; min-width: 220px; }
+  table.grid tbody tr.rsel td.matdesc { background: #3a9cc0 !important; }   /* legible en filas seleccionadas */
   /* subfilas motivo */
   table.nec-grid tbody tr.motrow td { background: #fbfdff; color: #3a4a5c; border-bottom: 1px solid #eef2f7; }
   table.nec-grid tbody tr.motrow:hover td { background: #f0f6ff; }
@@ -1121,7 +1122,7 @@ function procContent(r){
     const cls = r.repState === 'creada' ? 'creada' : (r.repState === 'liberada' ? 'liberada' : '');
     const ops = r.operaciones && r.operaciones.length ? ` · ${r.operaciones.length} op.` : '';
     const opsTit = (r.operaciones || []).map(o => `${o.nom}: ${o.cant} ud.`).join(' · ');
-    const tras = r.tras ? ` · tras ${r.tras}` : ' · sin encadenar';
+    const tras = r.tras ? ` · tras ${r.tras}` : '';
     return `<span class="repbadge ${cls}" title="${opsTit}">${REP_LBL[r.repState]}${ops}</span> ${r.puesto || ''}${tras}`;
   }
   return r.proc;

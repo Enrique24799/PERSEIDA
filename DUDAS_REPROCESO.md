@@ -1,6 +1,6 @@
 # Dudas y decisiones — Necesidades / Órdenes de reproceso
 
-Notas para el documento Word que se pedirá más adelante. El prototipo
+Notas recogidas en `ESPECIFICACION_FUNCIONAL_REPROCESO.docx` (apartados 9 y 10). El prototipo
 (`GESTION_DE_ENVASADOS.html`) es un **diseño de funcionamiento**; los datos son de ejemplo.
 
 ## Dudas abiertas
