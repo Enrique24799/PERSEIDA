@@ -86,7 +86,8 @@ otra pantalla de necesidades.
   *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
   que se desactive *Solo motivos reprocesables*.
 - **Flujo de reproceso:** se marcan los motivos de **un único lote** → *Generar Línea Reproceso* →
-  operaciones y componentes de la hoja de ruta + **Encadenar** tras una orden de fabricación del
+  operaciones y componentes de la hoja de ruta (**vienen todos sin marcar**; se marcan a mano) +
+  **Encadenar** tras una orden de fabricación del
   material (misma línea, sin cambio de formato; también desde *Planificado* con *♻ Generar línea a
   continuación*) → se genera una **línea en Control de Producción sin orden ni fechas**.
 - **Control de Producción → Crear Orden de Reproceso:** asigna el nº de orden y **calcula inicio y fin**

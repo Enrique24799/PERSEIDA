@@ -1319,11 +1319,10 @@ function abrirOperaciones(ctx){
   opsCtx  = ctx;
   const e = ctx.nec;
   opsRuta = hojaRuta(e.mat, e.matfab, e.nom);
-  // por defecto, todas las operaciones y todos sus componentes marcados
-  opsSelOp   = new Set(opsRuta.map(o => o.id));
+  // por defecto NADA marcado: el usuario marca manualmente las operaciones / componentes
+  opsSelOp   = new Set();
   opsSelComp = new Set();
   opsExp     = new Set(opsRuta.map(o => o.id));
-  opsRuta.forEach(o => o.comps.forEach(c => opsSelComp.add(ckComp(o.id, c))));
   $('#opsSub').innerHTML =
     `Material <b>${e.mat}</b> · ${e.nom} &nbsp;·&nbsp; Lote <b>${ctx.lote}</b> ` +
     `&nbsp;·&nbsp; <b>${nf0(ctx.cant)}</b> ud. ` +
