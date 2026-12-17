@@ -79,10 +79,15 @@ otra pantalla de necesidades.
   *Solo motivos reprocesables*.
 - **Nuevo — Crear Orden Reproceso** en Operaciones.
 - **Rejilla:** columnas de GPP + columnas nuevas (marcadas con ★): *Tipo Necesidad*, *Planificado*,
-  *Fecha / Línea 1ª Planif.*, *Stock Bloqueado* y *Cant. a Reprocesar*. Por material salen sus filas
-  MTS/MTO y, detrás, una fila **♻ REPROCESO** (cantidad = stock bloqueado reprocesable pendiente) que
-  se despliega en *lote → motivo de bloqueo → matrícula / ubicación*. Las filas MTS se despliegan en la
-  previsión por mes del rango de fechas.
+  *Fecha / Línea 1ª Planif.* y *Stock Bloqueado*. Por material salen sus filas MTS/MTO y, detrás, una
+  fila de **Reproceso** (Pedido y Nombre Cliente vacíos; cantidad = stock bloqueado reprocesable
+  pendiente).
+- **Detalle al desplegar (como GPP):**
+  - **MTS / MTO:** tabla *Forecast* (Material, Forecast, Fecha Forecast, Centro, Área Planificación) y
+    tabla *Stock* (Centro, Área Planificación, Material, Stock).
+  - **Reproceso:** una tabla con una fila por **lote + motivo**: check, *Lote*, *Motivo* (con la operación
+    que falta), *Stock Bloqueado* y *Ubicación* (la matrícula, en el tooltip). Los checks marcados son
+    los que entran en la orden de reproceso (todos del mismo lote).
 - **Motivos reprocesables:** maestro de ejemplo `MOTIVO_REPROCESO` (motivo → operación que falta, p. ej.
   *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
   que se desactive *Solo motivos reprocesables*.
@@ -99,6 +104,6 @@ otra pantalla de necesidades.
   no se pueden volver a seleccionar.
 
 Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de GPP; las de los
-materiales de Control de Producción, el stock bloqueado, las hojas de ruta, el reparto mensual de la
-previsión y la duración del reproceso (`CADENCIA_REP_UD_H`) son **de ejemplo**. No se desplazan las
+materiales de Control de Producción, el detalle de forecast / stock, el stock bloqueado, las hojas de
+ruta y la duración del reproceso (`CADENCIA_REP_UD_H`) son **de ejemplo**. No se desplazan las
 órdenes posteriores de la línea.

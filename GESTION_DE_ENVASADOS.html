@@ -440,6 +440,21 @@
   .opchip.no { color: #8a97a6; background: #eceff3; }
   table.nec2 td.lotecell, table.nec2 td.motname2, table.nec2 td.matriname { font-size: 12px; }
   table.nec2 td.motname2, table.nec2 td.matriname { white-space: nowrap; }
+  /* paneles de detalle al desplegar (como GPP) */
+  table.grid tbody tr.detrow td { background: #fff !important; border-right: none; }
+  .detpanel { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0 10px; }
+  table.det { border-collapse: collapse; border: 1px solid #8a96a3; font-size: 11.5px; background: #fff; }
+  table.det th { background: linear-gradient(180deg, #858d97, #646c76); color: #fff; font-weight: 500;
+                 padding: 4px 9px; text-align: left; border-right: 1px solid #9aa2ab; white-space: nowrap; }
+  table.det td { padding: 4px 9px; border-right: 1px solid #dde3ea; border-top: 1px solid #dde3ea;
+                 vertical-align: top; background: #fff; }
+  table.det td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.det td.wide { white-space: normal; min-width: 280px; max-width: 330px; }
+  table.det td.chk { text-align: center; width: 30px; }
+  table.det tbody tr:hover td { background: #f0f6ff; }
+  table.det tbody tr.sel td { background: #e0edfb; }
+  table.det tbody tr.done td { color: #8a97a6; }
+  table.det .ucant { color: #8a97a6; }
 </style>
 </head>
 <body>
@@ -675,7 +690,6 @@
             <th class="nuevo">Fecha 1ª Planif.</th>
             <th class="nuevo">Línea 1ª Planif.</th>
             <th class="bloq nuevo">Stock Bloqueado</th>
-            <th class="plan nuevo">Cant. a Reprocesar</th>
           </tr>
           <tr class="filterrow" id="necFilterRow"></tr>
         </thead>
@@ -1575,7 +1589,7 @@ const DEMANDA_GPP = [
 })();
 
 /* estado de la pantalla */
-let necExpPrev = new Set();    // previsiones MTS desplegadas "i:k"
+let necExpPrev = new Set();    // necesidades MTS / MTO desplegadas (detalle) "i:k"
 let necDSel    = new Set();    // necesidades MTS/MTO seleccionadas "i:k"
 let necTipo    = 'PT';         // todas | PT (producto terminado: MTS + MTO) | REP
 let necSoloRep = true;         // solo motivos reprocesables
@@ -1645,7 +1659,7 @@ function necFilas(ignorarTipo){
 
 /* fila de filtros por columna (índice de columna → campo) */
 const NEC_FCOLS = [null, null, null, 'pedido', 'cliente', 'mat', 'matfab', null, 'nom', 'puesto', 'estr', 'tipo', 'grupo',
-                   null, null, null, null, null, null, null, null];
+                   null, null, null, null, null, null, null];
 function necBuildFilterRow(){
   const fr = $('#necFilterRow');
   fr.innerHTML = NEC_FCOLS.map(k => `<th>${k ? `<input type="text" data-nf="${k}">` : ''}</th>`).join('');
@@ -1656,25 +1670,62 @@ function necBuildFilterRow(){
   }));
 }
 
-/* reparto de la previsión MTS por mes dentro del rango de fechas (ejemplo) */
-function previsionMeses(e, cant){
+/* ---------- Detalle al desplegar (como GPP) ---------- */
+/* Fecha de forecast de ejemplo dentro del rango de fechas de la cinta */
+function fechaForecast(e, k){
   const ini = new Date($('#necIni').value || '2026-12-01'), fin = new Date($('#necFin').value || '2027-01-31');
-  const meses = [];
-  for (let d = new Date(ini.getFullYear(), ini.getMonth(), 1); d <= fin && meses.length < 12; d.setMonth(d.getMonth() + 1))
-    meses.push(new Date(d));
-  if (!meses.length) return [];
-  let s = 0; for (const c of e.mat) s = (s * 31 + c.charCodeAt(0)) >>> 0;
-  const w = meses.map((_, k) => 2 + ((s >> (k * 3)) & 7));
-  const tot = w.reduce((a, b) => a + b, 0);
-  let resto = cant;
-  return meses.map((m, k) => {
-    const c = k === meses.length - 1 ? resto : Math.round(cant * w[k] / tot);
-    resto -= c;
-    return { mes: m.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' }), cant: c };
+  let s = 0; for (const c of e.mat + k) s = (s * 31 + c.charCodeAt(0)) >>> 0;
+  const dias = Math.max(0, Math.round((fin - ini) / 86400000));
+  const d = new Date(ini.getTime() + (s % (dias + 1)) * 86400000);
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+/* MTS / MTO: tabla de Forecast + tabla de Stock (centro / área de planificación) */
+function detalleDemanda(e, d, k){
+  const desc = d.tipo === 'MTO' ? `${e.nom} - Pedido ${d.pedido} (${d.cliente})` : e.nom;
+  return `<div class="detpanel">
+    <table class="det">
+      <thead><tr><th>Material</th><th>Forecast</th><th>Fecha Forecast</th><th>Centro</th><th>Area Planificación</th></tr></thead>
+      <tbody><tr><td class="wide">${desc}</td><td class="n">${Math.round(d.cant)}</td><td>${fechaForecast(e, k)}</td><td>12</td><td>12</td></tr></tbody>
+    </table>
+    <table class="det">
+      <thead><tr><th>Centro</th><th>Area Planificación</th><th>Material</th><th>Stock</th></tr></thead>
+      <tbody><tr><td>12</td><td>12</td><td>${e.mat}</td><td class="n">0</td></tr></tbody>
+    </table>
+  </div>`;
+}
+/* REPROCESO: una fila por LOTE + MOTIVO, con su stock bloqueado, ubicación(es) y el
+   check para la orden de reproceso (todos los motivos marcados deben ser de un lote) */
+function detalleReproceso(e, i){
+  let filas = '';
+  lotesVis(e).forEach(({ lo, l }) => {
+    motivosVis(lo).forEach(({ m, j }) => {
+      const mk = kMot(i, l, j), s = necSel.has(mk);
+      const ops = MOTIVO_REPROCESO[m.motivo];
+      const chip = ops === undefined ? `<span class="opchip no">no reprocesable</span>`
+                 : `<span class="opchip">→ ${ops.length ? ops.join(' + ') : 'según hoja de ruta'}</span>`;
+      const orden = m.repRow ? `<span class="repord" title="Orden de reproceso">♻ ${m.repRow.oenv}</span>` : '';
+      const ubic = m.matriculas.map(mt =>
+        `<div title="Matrícula ${mt.matricula}">${mt.ubic}${m.matriculas.length > 1 ? ` <span class="ucant">(${nf0(mt.cant)})</span>` : ''}</div>`).join('');
+      filas += `<tr class="${s ? 'sel' : ''} ${m.repRow ? 'done' : ''}">
+        <td class="chk"><input type="checkbox" data-motchk="${mk}" ${s ? 'checked' : ''}
+             ${m.repRow ? `disabled title="Ya incluido en la orden de reproceso ${m.repRow.oenv}"` : ''}></td>
+        <td class="mono">${lo.lote}</td>
+        <td>${m.motivo}${chip}${orden}</td>
+        <td class="n">${nf0(m.cant)}</td>
+        <td class="mono">${ubic}</td>
+      </tr>`;
+    });
   });
+  return `<div class="detpanel">
+    <table class="det">
+      <thead><tr><th></th><th>Lote</th><th>Motivo</th><th>Stock Bloqueado</th><th>Ubicación</th></tr></thead>
+      <tbody>${filas}</tbody>
+    </table>
+  </div>`;
 }
 
 const vac = n => '<td></td>'.repeat(n);
+const NEC_NCOL = 20;
 function necRender(){
   const tb = $('#necBody');
   const filas = necFilas();
@@ -1697,12 +1748,13 @@ function necRender(){
       <td class="mono">${e.fecha1 || ''}</td>
       <td class="center">${e.linea1 || ''}</td>
       <td class="bloq">${bl}</td>`;
+    const detalle = cont => `<tr class="detrow"><td></td><td colspan="${NEC_NCOL - 1}">${cont}</td></tr>`;
 
     if (f.tipo !== 'REP'){
       /* ---- Necesidad MTS (previsión) o MTO (pedido), como en GPP ---- */
       const d = f.d, key = i + ':' + f.k, sel = necDSel.has(key), exp = necExpPrev.has(key);
       html += `<tr class="dmrow ${sel ? 'rsel' : ''}">
-        <td class="exp">${d.tipo === 'MTS' ? `<span class="expbtn" data-expprev="${key}">${exp ? '▼' : '▶'}</span>` : ''}</td>
+        <td class="exp"><span class="expbtn" data-expprev="${key}">${exp ? '▼' : '▶'}</span></td>
         <td class="chk"><span class="editic">✎</span><input type="checkbox" data-dsel="${key}" ${sel ? 'checked' : ''}></td>
         <td class="chk"><input type="checkbox" ${d.semi ? 'checked' : ''} disabled></td>
         <td class="pedido ${d.pink ? 'pink' : ''}">${d.pedido}</td>
@@ -1716,25 +1768,19 @@ function necRender(){
         <td class="num b">${nf2(0)}</td>
         <td class="num">${nf2(0)}</td>
         ${planCols}
-        <td class="planilla"></td>
       </tr>`;
-      if (exp) previsionMeses(e, d.cant).forEach(p => {
-        html += `<tr class="prevrow">${vac(4)}<td class="cliente prevname">Previsión ${p.mes}</td>${vac(8)}
-          <td class="num">${nf2(p.cant)}</td>${vac(7)}</tr>`;
-      });
+      if (exp) html += detalle(detalleDemanda(e, d, f.k));
       return;
     }
 
     /* ---- Necesidad de REPROCESO del material (stock bloqueado reprocesable) ---- */
     const expM = necExpMat.has(String(i));
-    const sumaM = sumSelMat(i);
-    const lv = lotesVis(e);
-    html += `<tr class="reprow2 ${sumaM ? 'rsel' : ''}">
+    html += `<tr class="reprow2 ${sumSelMat(i) ? 'rsel' : ''}">
       <td class="exp"><span class="expbtn" data-expmat="${i}">${expM ? '▼' : '▶'}</span></td>
       <td class="chk"></td>
       <td class="chk"></td>
-      <td class="pedido rep">♻ REPROCESO</td>
-      <td class="cliente rep">Stock bloqueado reprocesable · ${lv.length} lote(s)</td>
+      <td class="pedido"></td>
+      <td class="cliente"></td>
       ${comunes}
       <td><select class="puesto-sel" data-hdr="${i}" title="Puesto de trabajo del reproceso">${puestoOptions(e.puesto)}</select></td>
       <td>${e.estrategia}</td>
@@ -1743,72 +1789,15 @@ function necRender(){
       <td class="num">${nf2(cantRep(e))}</td>
       <td></td><td></td>
       ${planCols}
-      <td class="planilla">${sumaM ? nf0(sumaM) : ''}</td>
     </tr>`;
-    if (!expM) return;
-
-    lv.forEach(({ lo, l }) => {
-      /* ---- LOTE (su check marca todos los motivos libres del lote) ---- */
-      const lk = i + ':' + l, expL = necExpLote.has(lk);
-      const mv = motivosVis(lo);
-      const libres = mv.filter(({ m }) => !m.repRow);
-      const nSelL = libres.filter(({ j }) => necSel.has(kMot(i, l, j))).length;
-      const allL = libres.length > 0 && nSelL === libres.length, someL = nSelL > 0 && !allL;
-      const sumaL = sumSelLote(i, l);
-      const cantL = mv.reduce((s, { m }) => s + m.cant, 0);
-      html += `<tr class="loterow ${nSelL ? 'sel' : ''}">
-        <td class="exp"><span class="expbtn" data-explote="${lk}">${expL ? '▼' : '▶'}</span></td>
-        <td class="chk"><input type="checkbox" data-lotechk="${lk}" title="Seleccionar todos los motivos del lote"
-             ${allL ? 'checked' : ''} ${someL ? 'data-indet="1"' : ''} ${libres.length ? '' : 'disabled'}></td>
-        ${vac(2)}<td class="cliente lotecell">Lote ${lo.lote}</td>${vac(8)}
-        <td class="num">${nf0(cantL)}</td>${vac(5)}
-        <td class="bloq"><span class="zero">${nf0(lo.cant)}</span></td>
-        <td class="planilla">${sumaL ? nf0(sumaL) : ''}</td>
-      </tr>`;
-      if (!expL) return;
-
-      mv.forEach(({ m, j }) => {
-        /* ---- MOTIVO de bloqueo (con la operación que falta) ---- */
-        const mk = kMot(i, l, j), s = necSel.has(mk), expO = necExpMot.has(mk);
-        const ops = MOTIVO_REPROCESO[m.motivo];
-        const chip = ops === undefined ? `<span class="opchip no">no reprocesable</span>`
-                   : `<span class="opchip">→ ${ops.length ? ops.join(' + ') : 'según hoja de ruta'}</span>`;
-        const repTxt = m.repRow ? m.repRow.oenv : '';
-        html += `<tr class="motrow ${s ? 'sel' : ''} ${m.repRow ? 'done' : ''}">
-          <td class="exp"><span class="expbtn" data-expmot="${mk}">${expO ? '▼' : '▶'}</span></td>
-          <td class="chk"><input type="checkbox" data-motchk="${mk}" ${s ? 'checked' : ''}
-               ${m.repRow ? `disabled title="Ya incluido en reproceso (${repTxt})"` : ''}></td>
-          ${vac(2)}<td class="cliente motname2">${m.motivo}${chip}${m.repRow
-              ? `<span class="repord" title="Reproceso en Control de Producción">♻ ${repTxt}</span>` : ''}</td>${vac(8)}
-          <td class="num">${nf0(m.cant)}</td>${vac(6)}
-          <td class="planilla">${s ? nf0(m.cant) : ''}</td>
-        </tr>`;
-        if (!expO) return;
-        /* ---- MATRÍCULAS y ubicaciones ---- */
-        m.matriculas.forEach(mt => {
-          html += `<tr class="matrirow">${vac(4)}
-            <td class="cliente matriname mono">${mt.matricula} · <span class="ubic">${mt.ubic}</span></td>${vac(8)}
-            <td class="num">${nf0(mt.cant)}</td>${vac(7)}</tr>`;
-        });
-      });
-    });
+    if (expM) html += detalle(detalleReproceso(e, i));
   });
-  tb.innerHTML = html || `<tr><td colspan="21" style="padding:26px;text-align:center;color:#8494a6">Sin necesidades para los criterios actuales.</td></tr>`;
-  tb.querySelectorAll('input[data-indet]').forEach(cb => cb.indeterminate = true);
+  tb.innerHTML = html || `<tr><td colspan="${NEC_NCOL}" style="padding:26px;text-align:center;color:#8494a6">Sin necesidades para los criterios actuales.</td></tr>`;
 
   // selección de necesidades MTS / MTO
   tb.querySelectorAll('input[data-dsel]').forEach(cb => cb.addEventListener('change', e => {
     const k = e.target.dataset.dsel;
     if (e.target.checked) necDSel.add(k); else necDSel.delete(k);
-    necRender();
-  }));
-  // lote: marca/desmarca sus motivos visibles y libres
-  tb.querySelectorAll('input[data-lotechk]').forEach(cb => cb.addEventListener('change', e => {
-    const [i, l] = e.target.dataset.lotechk.split(':').map(Number);
-    motivosVis(NECMAT[i].lotes[l]).forEach(({ m, j }) => {
-      if (m.repRow) return;                                 // ya en una orden de reproceso
-      if (e.target.checked) necSel.add(kMot(i, l, j)); else necSel.delete(kMot(i, l, j));
-    });
     necRender();
   }));
   tb.querySelectorAll('input[data-motchk]').forEach(cb => cb.addEventListener('change', e => {
@@ -1820,8 +1809,6 @@ function necRender(){
   const toggle = (set, key) => { if (set.has(key)) set.delete(key); else set.add(key); necRender(); };
   tb.querySelectorAll('.expbtn[data-expprev]').forEach(sp => sp.addEventListener('click', () => toggle(necExpPrev, sp.dataset.expprev)));
   tb.querySelectorAll('.expbtn[data-expmat]').forEach(sp => sp.addEventListener('click', () => toggle(necExpMat, sp.dataset.expmat)));
-  tb.querySelectorAll('.expbtn[data-explote]').forEach(sp => sp.addEventListener('click', () => toggle(necExpLote, sp.dataset.explote)));
-  tb.querySelectorAll('.expbtn[data-expmot]').forEach(sp => sp.addEventListener('click', () => toggle(necExpMot, sp.dataset.expmot)));
   // pop-ups de consulta
   tb.querySelectorAll('.lnk[data-bloqn]').forEach(sp => sp.addEventListener('click', () => abrirBloqueo(NECMAT[+sp.dataset.bloqn])));
   tb.querySelectorAll('.lnk2[data-ord]').forEach(sp => sp.addEventListener('click', () => abrirOrdenes(NECMAT[+sp.dataset.ord])));
