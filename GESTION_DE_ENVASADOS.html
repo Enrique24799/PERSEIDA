@@ -381,7 +381,7 @@
   td.motname2::before { content: "↳ "; color: #9aa8b8; }
 
   /* ===================== Encadenar reproceso tras una orden ===================== */
-  #ordOverlay .modal.wide { width: 820px; max-width: 96vw; }
+  #ordOverlay .modal.wide { width: 700px; max-width: 96vw; }
   .pill.p-r { background: #fbe6e6; color: #a5281c; }   /* reproceso */
   table.dsg tbody tr.ordrep td { background: #fff6f5; }
   table.dsg tbody tr.ordrep td.mono:first-child::before { content: "↳ "; color: #c0392b; }
@@ -465,9 +465,6 @@
   .wiz-val { border: 1px solid #c4ccd6; border-radius: 2px; padding: 4px 7px; background: #fff; min-height: 24px; }
   .wiz-grid select { width: 100%; font-size: 12px; padding: 3px 5px; border: 1px solid #b9c6d6; border-radius: 3px; }
   .wiz-note { font-size: 11px; color: #7a6a3a; }
-  .wiz-foot .nav { width: 34px; padding: 6px 0; font-size: 13px; color: #2f80ed; }
-  .wiz-foot .nav:disabled { color: #b9c2cc; cursor: default; }
-  .wiz-foot .agr { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-left: 6px; cursor: pointer; }
   .wiz-foot .spacer { flex: 1; }
   .modal .mfoot button.primary:disabled { background: #9fc0ee; border-color: #9fc0ee; cursor: default; }
   input.opqty { width: 72px; font-size: 12px; padding: 2px 5px; text-align: right; border: 1px solid #b9c6d6; border-radius: 3px; }
@@ -756,9 +753,9 @@
     <div class="msub" id="ordSub"></div>
     <div class="mbody">
       <table class="dsg">
-        <thead><tr><th>Orden</th><th>Estado</th><th>Línea / Puesto</th><th>Inicio</th><th>Fin</th><th class="n">Cantidad</th><th></th></tr></thead>
+        <thead><tr><th>Orden</th><th>Estado</th><th>Línea / Puesto</th><th>Inicio</th><th>Fin</th><th class="n">Cantidad</th></tr></thead>
         <tbody id="ordBody"></tbody>
-        <tfoot><tr><td colspan="5">TOTAL PLANIFICADO</td><td class="n" id="ordTotal">0</td><td></td></tr></tfoot>
+        <tfoot><tr><td colspan="5">TOTAL PLANIFICADO</td><td class="n" id="ordTotal">0</td></tr></tfoot>
       </table>
     </div>
     <div class="mfoot">
@@ -783,7 +780,6 @@
         <label>Lote:</label><div class="wiz-val" id="opsLote"></div>
         <label>Motivos:</label><div class="wiz-val wide" id="opsMot"></div>
         <label>Línea:</label><div><select id="opsLinea" title="Línea / puesto de trabajo de esta orden"></select></div>
-        <label>Encadenar:</label><div><select id="opsTras" title="Orden de fabricación del material tras la que se planifica"></select></div>
         <label></label><div class="wiz-note wide" id="opsTrasNote"></div>
       </div>
     </fieldset>
@@ -803,9 +799,6 @@
       </table>
     </div>
     <div class="mfoot wiz-foot">
-      <button id="opsPrev" class="nav" title="Orden anterior">◀</button>
-      <button id="opsNext" class="nav" title="Orden siguiente">▶</button>
-      <label class="agr"><input type="checkbox" id="opsAgr"> Creación agrupada</label>
       <span class="spacer"></span>
       <button id="opsCancel">Cerrar</button>
       <button id="opsOk" class="primary">Crear orden</button>
@@ -1252,18 +1245,10 @@ const ORD_EST = { run: { txt: 'En marcha', cls: 'p-b' }, wait: { txt: 'Planifica
 function abrirOrdenes(e){
   const nFab = e.ordenes.filter(o => o.est !== 'rep').length;
   const nRep = e.ordenes.length - nFab;
-  // ¿hay lotes de ESTE material seleccionados? → se puede encadenar el reproceso
-  const iMat = NECMAT.indexOf(e);
-  const lotesMat = lotesSeleccionados().filter(x => x.i === iMat);
-  const puedeEncadenar = lotesMat.length > 0;
-  const loteTxt = lotesMat.map(x => e.lotes[x.l].lote).join(', ');
   $('#ordSub').innerHTML =
     `Material <b>${e.mat}</b> · ${e.nom} &nbsp;·&nbsp; Formato <b>${e.fmt}</b> &nbsp;·&nbsp; ` +
     `<b>${nFab}</b> orden(es) en marcha / planificada(s)` +
-    (nRep ? ` &nbsp;·&nbsp; <b>${nRep}</b> de reproceso` : '') + '<br>' +
-    (puedeEncadenar
-      ? `Lote(s) seleccionado(s) <b>${loteTxt}</b>: pulse <b>♻ Crear orden a continuación</b> en la orden tras la que quiere el reproceso.`
-      : `Para encadenar un reproceso, marque antes los motivos de los lotes de este material.`);
+    (nRep ? ` &nbsp;·&nbsp; <b>${nRep}</b> de reproceso` : '');
   $('#ordBody').innerHTML = e.ordenes.length
     ? e.ordenes.map((o, k) => {
         const rep = o.est === 'rep';
@@ -1276,16 +1261,9 @@ function abrirOrdenes(e){
           <td class="mono">${d.ini || '—'}</td>
           <td class="mono">${d.fin || '—'}</td>
           <td class="n">${nf0(o.cant)}</td>
-          <td>${rep ? '' : `<button class="abtn" data-tras="${k}" ${puedeEncadenar ? '' : 'disabled'}
-                title="Crear la orden de reproceso a continuación de esta orden, en la misma línea">♻ Crear orden a continuación</button>`}</td>
         </tr>`;
       }).join('')
-    : `<tr><td colspan="7" style="text-align:center;color:#8494a6;padding:16px">Sin órdenes en marcha ni planificadas.</td></tr>`;
-  $('#ordBody').querySelectorAll('button[data-tras]').forEach(b => b.addEventListener('click', () => {
-    const o = e.ordenes[+b.dataset.tras];
-    cerrarOrdenes();
-    necCrearOrden(o);
-  }));
+    : `<tr><td colspan="6" style="text-align:center;color:#8494a6;padding:16px">Sin órdenes en marcha ni planificadas.</td></tr>`;
   $('#ordTotal').textContent = nf0(e.planificado);
   $('#ordOverlay').classList.add('show');
 }
@@ -1363,22 +1341,24 @@ let wizCreadas = []; // filas creadas en esta sesión del pop-up
 const ckComp = (op, c) => `${op}:${c.pos}`;
 const fabsMat = e => e.ordenes.filter(o => o.est !== 'rep');
 
-function abrirOperaciones(lotes, tras){
+/* Posición automática en la línea elegida: a continuación de la primera orden de
+   fabricación pendiente del material en esa línea (sin cambio de formato); si el
+   material no tiene órdenes en la línea, al final de la línea. */
+const ordenMaterialEnLinea = (e, linea) => fabsMat(e).find(o => o.linea === linea) || null;
+
+function abrirOperaciones(lotes){
   wiz = lotes.map(({ i, l }) => {
     const e = NECMAT[i], lo = e.lotes[l];
     const motivos = lo.motivos.map((m, j) => ({ m, j })).filter(({ j }) => necSel.has(kMot(i, l, j)))
       .map(({ m }) => ({ motivo: m.motivo, cant: m.cant, ref: m }));
     const fabs = fabsMat(e);
-    const t = tras && fabs.includes(tras) ? tras : null;      // «Crear orden a continuación» (solo su material)
-    const linea = t ? t.linea : (fabs[0] ? fabs[0].linea : e.puesto);
+    const linea = fabs[0] ? fabs[0].linea : e.puesto;        // por defecto, la línea de su próxima orden
     return { e, i, lote: lo.lote, motivos, cant: motivos.reduce((s, m) => s + m.cant, 0),
-             ruta: hojaRuta(e.mat, e.matfab, e.nom), linea,
-             tras: t || fabs.find(o => o.linea === linea) || null,
+             ruta: hojaRuta(e.mat, e.matfab, e.nom), linea, tras: ordenMaterialEnLinea(e, linea),
              selOp: new Set(), selComp: new Set(), opQty: {}, exp: null, creada: null };
   });
   wiz.forEach(dr => dr.exp = new Set(dr.ruta.map(o => o.id)));
   wizK = 0; wizCreadas = [];
-  $('#opsAgr').checked = false;
   renderWiz();
   $('#opsOverlay').classList.add('show');
 }
@@ -1406,26 +1386,17 @@ function renderWiz(){
   $('#opsLote').innerHTML = `<b>${dr.lote}</b> &nbsp;·&nbsp; Stock bloqueado seleccionado: <b>${nf0(dr.cant)}</b> ud.`;
   $('#opsMot').textContent = dr.motivos.map(m => `${m.motivo} (${nf0(m.cant)})`).join(' · ');
 
-  // línea: todas las del maestro; encadenar: órdenes de fabricación del material en esa línea
+  // línea: cualquiera del maestro; la posición en ella es automática
   const ro = !!dr.creada;
   $('#opsLinea').innerHTML = PUESTOS.map(p => `<option ${p === dr.linea ? 'selected' : ''}>${p}</option>`).join('');
-  const fabs = fabsMat(e).filter(o => o.linea === dr.linea);
-  $('#opsTras').innerHTML =
-    fabs.map((o, k) => `<option value="${k}" ${o === dr.tras ? 'selected' : ''}>` +
-      `Tras ${o.orden} · ${(ORD_EST[o.est] || {}).txt || o.est} · fin ${o.row.fin}</option>`).join('') +
-    `<option value="" ${dr.tras ? '' : 'selected'}>Al final de la línea ${dr.linea}</option>`;
-  $('#opsTras').dataset.fabs = JSON.stringify(fabs.map(o => e.ordenes.indexOf(o)));
-  $('#opsLinea').disabled = $('#opsTras').disabled = ro;
+  $('#opsLinea').disabled = ro;
   notaWiz();
   renderOperaciones();
-  $('#opsPrev').disabled = wizK === 0;
-  $('#opsNext').disabled = wizK === n - 1;
-  const agr = $('#opsAgr').checked;
-  $('#opsOk').textContent = agr ? `Crear todas (${pend})` : 'Crear orden';
-  $('#opsOk').disabled = agr ? pend === 0 : ro;
+  $('#opsOk').textContent = pend > 1 ? `Crear orden y siguiente` : 'Crear orden';
+  $('#opsOk').disabled = ro;
 }
 
-/* nota bajo Línea / Encadenar: posición, inicio, duración (velocidad del material)
+/* nota bajo Línea: posición, inicio, duración (velocidad del material)
    y órdenes posteriores de la línea que se retrasarán */
 function notaWiz(){
   const dr = wiz[wizK];
@@ -1436,9 +1407,9 @@ function notaWiz(){
   }
   const ip = inicioPrevisto(dr);
   const pos = dr.tras
-    ? `Se planifica en ${dr.linea} a continuación de ${dr.tras.orden}` +
+    ? `Se planifica en ${dr.linea} a continuación de la orden ${dr.tras.orden} del material` +
       (ip.tras !== dr.tras.row ? ` y del reproceso ${ip.tras.oenv}` : '') + ` · inicio ${ip.fin}, sin cambio de formato.`
-    : (ip.fin ? `Se planifica al final de ${dr.linea}, tras ${ip.tras.oenv || ip.tras.ofab} · inicio ${ip.fin}.`
+    : (ip.fin ? `El material no tiene órdenes en ${dr.linea}: se planifica al final de la línea, tras ${ip.tras.oenv || ip.tras.ofab} · inicio ${ip.fin}.`
               : `Sin órdenes en ${dr.linea}: se planifica a partir de ahora.`);
   const uds = dr.ruta.filter(o => dr.selOp.has(o.id)).reduce((t, o) => t + (dr.opQty[o.id] || 0), 0);
   const vel = velocidadMaterial(dr.e.mat);
@@ -1521,17 +1492,9 @@ function renderOperaciones(){
 $('#opsLinea').addEventListener('change', e => {
   const dr = wiz[wizK];
   dr.linea = e.target.value;
-  dr.tras = fabsMat(dr.e).find(o => o.linea === dr.linea) || null;   // por defecto, tras la del material en esa línea
+  dr.tras = ordenMaterialEnLinea(dr.e, dr.linea);
   renderWiz();
 });
-$('#opsTras').addEventListener('change', e => {
-  const dr = wiz[wizK], idx = JSON.parse(e.target.dataset.fabs || '[]');
-  dr.tras = e.target.value === '' ? null : dr.e.ordenes[idx[+e.target.value]];
-  renderWiz();
-});
-$('#opsPrev').addEventListener('click', () => { if (wizK > 0){ wizK--; renderWiz(); } });
-$('#opsNext').addEventListener('click', () => { if (wizK < wiz.length - 1){ wizK++; renderWiz(); } });
-$('#opsAgr').addEventListener('change', renderWiz);
 
 /* Fechas "d/m/yyyy h:mm:ss" (mismo formato que la rejilla) */
 const pad2 = n => String(n).padStart(2, '0');
@@ -1627,14 +1590,11 @@ function crearOrdenBorrador(dr){
 }
 
 function confirmarOperaciones(){
-  const agr = $('#opsAgr').checked;
-  const objetivo = agr ? wiz.filter(d => !d.creada) : [wiz[wizK]].filter(d => !d.creada);
-  if (!objetivo.length) return;
-  for (const dr of objetivo){
-    const err = validarOrden(dr);
-    if (err){ wizK = wiz.indexOf(dr); renderWiz(); toast(`Orden ${wizK + 1} (lote ${dr.lote}): ${err}`, 'warn'); return; }
-  }
-  const filas = objetivo.map(crearOrdenBorrador);
+  const dr = wiz[wizK];
+  if (!dr || dr.creada) return;
+  const err = validarOrden(dr);
+  if (err){ toast(`Orden ${wizK + 1} (lote ${dr.lote}): ${err}`, 'warn'); return; }
+  const filas = [crearOrdenBorrador(dr)];
   necRender();
   const sig = wiz.findIndex(d => !d.creada);
   if (sig === -1){ cerrarOperaciones(); return; }
@@ -1978,13 +1938,12 @@ function necToast(msg, tipo){
 
 /* Crear las ÓRDENES de reproceso: una por lote seleccionado (pueden ser varios
    lotes y de varios materiales); abre el pop-up «Crear Órdenes de Reproceso». */
-function necCrearOrden(tras){
-  if (!(tras && tras.row)) tras = null;      // llamado desde el botón: sin orden destino
+function necCrearOrden(){
   const lotesSel = lotesSeleccionados();
   if (!lotesSel.length){
     necToast('Despliegue una necesidad de Reproceso y marque los motivos de los lotes a reprocesar', 'warn'); return;
   }
-  abrirOperaciones(lotesSel, tras);
+  abrirOperaciones(lotesSel);
 }
 
 /* ---------- Cinta de Necesidades ---------- */

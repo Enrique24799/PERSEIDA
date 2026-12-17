@@ -89,16 +89,14 @@ otra pantalla de necesidades.
 - **Motivos:** por ahora **todos los motivos de bloqueo son reprocesables**. Como no se sabe qué
   operación corresponde a cada motivo, las operaciones y sus cantidades se eligen **a mano**.
 - **Flujo de reproceso (las órdenes se crean en Necesidades):** se marcan los motivos de uno o varios
-  lotes → *Crear Orden Reproceso* → pop-up **Crear Órdenes de Reproceso** (como *Crear Ordenes de
-  Envasado*): **Orden k de N**, una por lote, navegando con ◀ ▶ sin salir del pop-up. En cada orden:
-  - **Línea** (cualquier puesto) y **Encadenar**: tras una orden de fabricación del material en esa
-    línea (sin cambio de formato) o *al final de la línea*. También se preselecciona desde *Planificado*
-    con *♻ Crear orden a continuación*.
+  lotes → *Crear Orden Reproceso* → pop-up **Crear Órdenes de Reproceso**: **Orden k de N**, una por
+  lote; *Crear orden* crea la actual y pasa a la siguiente sin salir del pop-up. En cada orden:
+  - **Línea** (cualquier puesto). La posición es automática: a continuación de la orden de fabricación
+    pendiente del material en esa línea (sin cambio de formato) o, si no tiene, al final de la línea.
   - **Operaciones** de la hoja de ruta (vienen **sin marcar**) y su **cantidad**, ambas a mano: p. ej.
     5 ud. de estuchado y 3 de etiquetado del mismo lote. La cantidad es obligatoria y no puede superar el
     stock seleccionado del lote. Los componentes se marcan con su operación.
-  - **Crear orden** crea la actual y pasa a la siguiente; con **Creación agrupada**, *Crear todas* crea
-    todas las pendientes. Al cerrar, las órdenes creadas se muestran seleccionadas en Control.
+  - Al terminar (o al cerrar), las órdenes creadas se muestran seleccionadas en Control.
   - Cada orden se inserta en *Control de Producción* en su posición con **inicio y fin calculados**:
     inicio = fin de la orden anterior en la secuencia; **duración = suma de las cantidades de sus
     operaciones / velocidad del material en sus órdenes de envasado normales** (cantidad planificada /
