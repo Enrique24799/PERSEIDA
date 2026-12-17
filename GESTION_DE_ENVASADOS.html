@@ -455,6 +455,27 @@
   table.det tbody tr.sel td { background: #e0edfb; }
   table.det tbody tr.done td { color: #8a97a6; }
   table.det .ucant { color: #8a97a6; }
+  /* pop-up Crear Órdenes de Reproceso (como «Crear Ordenes de Envasado») */
+  .modal.ops { width: 760px; max-height: 94vh; }
+  .modal.ops .mbody { max-height: 40vh; }
+  .wiz-title { text-align: center; font-size: 16px; font-weight: 700; padding: 10px 14px 4px; color: #1f2a37; }
+  .wiz-title .repbadge { font-size: 11px; vertical-align: middle; }
+  .wiz-orden { margin: 4px 14px 8px; border: 1px solid #c4ccd6; border-radius: 4px; padding: 6px 12px 10px; }
+  .wiz-orden legend { font-size: 12px; color: #41546a; padding: 0 4px; }
+  .wiz-grid { display: grid; grid-template-columns: 82px 1fr 82px 1fr; gap: 6px 8px; align-items: center; font-size: 12px; }
+  .wiz-grid label { color: #41546a; }
+  .wiz-grid .wide { grid-column: 2 / 5; }
+  .wiz-val { border: 1px solid #c4ccd6; border-radius: 2px; padding: 4px 7px; background: #fff; min-height: 24px; }
+  .wiz-grid select { width: 100%; font-size: 12px; padding: 3px 5px; border: 1px solid #b9c6d6; border-radius: 3px; }
+  .wiz-note { font-size: 11px; color: #7a6a3a; }
+  .wiz-foot .nav { width: 34px; padding: 6px 0; font-size: 13px; color: #2f80ed; }
+  .wiz-foot .nav:disabled { color: #b9c2cc; cursor: default; }
+  .wiz-foot .agr { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-left: 6px; cursor: pointer; }
+  .wiz-foot .spacer { flex: 1; }
+  .modal .mfoot button.primary:disabled { background: #9fc0ee; border-color: #9fc0ee; cursor: default; }
+  input.opqty { width: 72px; font-size: 12px; padding: 2px 5px; text-align: right; border: 1px solid #b9c6d6; border-radius: 3px; }
+  input.opqty:disabled { background: #f1f4f7; color: #a9b3bf; }
+  .ncomp { font-size: 10.5px; color: #7d8a99; font-weight: 400; margin-left: 4px; }
 </style>
 </head>
 <body>
@@ -749,23 +770,30 @@
   </div>
 </div>
 
-<!-- ===================== Modal: operaciones de la hoja de ruta (orden de reproceso) ===================== -->
+<!-- ===================== Modal: crear órdenes de reproceso (una por lote, como «Crear Ordenes de Envasado») ===================== -->
 <div class="overlay" id="opsOverlay">
-  <div class="modal wide">
+  <div class="modal wide ops">
     <div class="mhead teal">
       <span>🧭</span>
-      <span>Operaciones y componentes de la hoja de ruta — orden de reproceso</span>
+      <span>Crear Órdenes de Reproceso</span>
       <span class="x" id="opsClose">✕</span>
     </div>
-    <div class="msub" id="opsSub"></div>
-    <div class="msub anchor">
-      <b>Encadenar:</b>
-      <select id="opsTras" title="Orden de fabricación tras la que se planifica el reproceso"></select>
-      <span class="note" id="opsTrasNote"></span>
-    </div>
+    <div class="wiz-title"><span id="opsTitulo">Orden 1 de 1</span> <span id="opsEstado"></span></div>
+    <fieldset class="wiz-orden">
+      <legend>Orden</legend>
+      <div class="wiz-grid">
+        <label>Material:</label><div class="wiz-val" id="opsMat"></div>
+        <label>Lote:</label><div class="wiz-val" id="opsLote"></div>
+        <label>Motivos:</label><div class="wiz-val wide" id="opsMot"></div>
+        <label>Línea:</label><div><select id="opsLinea" title="Línea / puesto de trabajo de esta orden"></select></div>
+        <label>Encadenar:</label><div><select id="opsTras" title="Orden de fabricación del material tras la que se planifica"></select></div>
+        <label></label><div class="wiz-note wide" id="opsTrasNote"></div>
+      </div>
+    </fieldset>
     <div class="mhint">
-      Marque las <b>operaciones</b> que debe llevar el reproceso; al marcar una operación se
-      marcan todos sus <b>componentes</b> (se pueden desmarcar individualmente).
+      Marque las <b>operaciones</b> que debe llevar la orden e indique la <b>cantidad</b> de cada una
+      (p. ej. 5 ud. de estuchado y 3 de etiquetado del mismo lote); al marcar una operación se marcan sus
+      <b>componentes</b> (se pueden desmarcar individualmente).
     </div>
     <div class="mbody">
       <table class="dsg">
@@ -777,9 +805,13 @@
         <tbody id="opsBody"></tbody>
       </table>
     </div>
-    <div class="mfoot">
-      <button id="opsCancel">Cancelar</button>
-      <button id="opsOk" class="primary">Crear orden de reproceso</button>
+    <div class="mfoot wiz-foot">
+      <button id="opsPrev" class="nav" title="Orden anterior">◀</button>
+      <button id="opsNext" class="nav" title="Orden siguiente">▶</button>
+      <label class="agr"><input type="checkbox" id="opsAgr"> Creación agrupada</label>
+      <span class="spacer"></span>
+      <button id="opsCancel">Cerrar</button>
+      <button id="opsOk" class="primary">Crear orden</button>
     </div>
   </div>
 </div>
@@ -1098,8 +1130,9 @@ function procContent(r){
   if (r.tipo === 'reproceso'){
     const cls = r.repState === 'creada' ? 'creada' : (r.repState === 'liberada' ? 'liberada' : '');
     const ops = r.operaciones && r.operaciones.length ? ` · ${r.operaciones.length} op.` : '';
+    const opsTit = (r.operaciones || []).map(o => `${o.nom}: ${o.cant} ud.`).join(' · ');
     const tras = r.tras ? ` · tras ${r.tras}` : ' · sin encadenar';
-    return `<span class="repbadge ${cls}">${REP_LBL[r.repState]}${ops}</span> ${r.puesto || ''}${tras}`;
+    return `<span class="repbadge ${cls}" title="${opsTit}">${REP_LBL[r.repState]}${ops}</span> ${r.puesto || ''}${tras}`;
   }
   return r.proc;
 }
@@ -1222,18 +1255,18 @@ const ORD_EST = { run: { txt: 'En marcha', cls: 'p-b' }, wait: { txt: 'Planifica
 function abrirOrdenes(e){
   const nFab = e.ordenes.filter(o => o.est !== 'rep').length;
   const nRep = e.ordenes.length - nFab;
-  // ¿hay un único lote de ESTE material seleccionado? → se puede encadenar el reproceso
-  const lotesSel = lotesSeleccionados();
+  // ¿hay lotes de ESTE material seleccionados? → se puede encadenar el reproceso
   const iMat = NECMAT.indexOf(e);
-  const puedeEncadenar = lotesSel.length === 1 && lotesSel[0].i === iMat;
-  const loteTxt = puedeEncadenar ? e.lotes[lotesSel[0].l].lote : '';
+  const lotesMat = lotesSeleccionados().filter(x => x.i === iMat);
+  const puedeEncadenar = lotesMat.length > 0;
+  const loteTxt = lotesMat.map(x => e.lotes[x.l].lote).join(', ');
   $('#ordSub').innerHTML =
     `Material <b>${e.mat}</b> · ${e.nom} &nbsp;·&nbsp; Formato <b>${e.fmt}</b> &nbsp;·&nbsp; ` +
     `<b>${nFab}</b> orden(es) en marcha / planificada(s)` +
     (nRep ? ` &nbsp;·&nbsp; <b>${nRep}</b> de reproceso` : '') + '<br>' +
     (puedeEncadenar
-      ? `Lote seleccionado <b>${loteTxt}</b>: pulse <b>♻ Crear orden a continuación</b> en la orden tras la que quiere el reproceso.`
-      : `Para encadenar un reproceso, marque antes los motivos de <b>un único lote</b> de este material.`);
+      ? `Lote(s) seleccionado(s) <b>${loteTxt}</b>: pulse <b>♻ Crear orden a continuación</b> en la orden tras la que quiere el reproceso.`
+      : `Para encadenar un reproceso, marque antes los motivos de los lotes de este material.`);
   $('#ordBody').innerHTML = e.ordenes.length
     ? e.ordenes.map((o, k) => {
         const rep = o.est === 'rep';
@@ -1286,7 +1319,7 @@ function fechasReproceso(r){
   }
   r.ini = fmtFecha(inicio);
   r.fin = fmtFecha(new Date(inicio.getTime() +
-            duracionReprocesoMin(r.plan, (r.operaciones || []).length) * 60000));
+            duracionReprocesoMin((r.operaciones || []).reduce((t, o) => t + (o.cant || 0), 0) || r.plan) * 60000));
 }
 
 function liberarOrdenReproceso(){
@@ -1301,102 +1334,125 @@ function liberarOrdenReproceso(){
   toast(`Orden(es) de reproceso liberada(s): ${objetivo.length}`);
 }
 
-/* ---------- Pop-up de operaciones y componentes de la hoja de ruta ----------
-   Se abre al crear la orden desde «Necesidades Reproceso». Nivel 1: operaciones;
-   nivel 2: componentes de cada operación (lista de materiales de la orden). */
-let opsCtx     = null;         // {nec, lote, puesto, motivos, cant}
-let opsRuta    = [];           // hoja de ruta del material
-let opsSelOp   = new Set();    // operaciones marcadas: "id"
-let opsSelComp = new Set();    // componentes marcados: "idOp:pos"
-let opsExp     = new Set();    // operaciones desplegadas
+/* ---------- Pop-up «Crear Órdenes de Reproceso» ----------
+   Se abre desde Necesidades con los lotes seleccionados: UNA orden por lote
+   (Orden k de N, navegando con ◀ ▶ sin salir del pop-up). En cada orden se elige
+   la línea, tras qué orden de fabricación se encadena, las operaciones con su
+   CANTIDAD y los componentes. «Crear orden» crea la actual y pasa a la siguiente;
+   con «Creación agrupada» se crean todas las pendientes de una vez. */
+let wiz = [];        // borradores de orden (uno por lote)
+let wizK = 0;        // orden visible
+let wizCreadas = []; // filas creadas en esta sesión del pop-up
 
 const ckComp = (op, c) => `${op}:${c.pos}`;
+const fabsMat = e => e.ordenes.filter(o => o.est !== 'rep');
 
-function abrirOperaciones(ctx){
-  opsCtx  = ctx;
-  const e = ctx.nec;
-  opsRuta = hojaRuta(e.mat, e.matfab, e.nom);
-  // por defecto NADA marcado: el usuario marca manualmente las operaciones / componentes
-  opsSelOp   = new Set();
-  opsSelComp = new Set();
-  opsExp     = new Set(opsRuta.map(o => o.id));
-  $('#opsSub').innerHTML =
-    `Material <b>${e.mat}</b> · ${e.nom} &nbsp;·&nbsp; Lote <b>${ctx.lote}</b> ` +
-    `&nbsp;·&nbsp; <b>${nf0(ctx.cant)}</b> ud. ` +
-    `&nbsp;·&nbsp; ${ctx.motivos.map(m => m.motivo).join(', ')}`;
+/* cantidad propuesta de una operación: la de los motivos que la piden (p. ej.
+   SIN ESTUCHE → ESTUCHADO); si ninguno la pide, todo lo seleccionado del lote */
+function cantPropuesta(dr, op){
+  const pide = m => { const ops = MOTIVO_REPROCESO[m.motivo];
+    return ops && (ops.length === 0 || ops.some(n => op.nom === n || op.nom.startsWith(n + ' '))); };
+  const c = dr.motivos.filter(pide).reduce((s, m) => s + m.cant, 0);
+  return c || dr.cant;
+}
 
-  /* Encadenar: órdenes de fabricación del material (en marcha / planificadas).
-     Por defecto: la indicada desde «Planificado»; si no, la primera en el puesto
-     del material; si no, la primera orden pendiente del material. */
-  const fabs = e.ordenes.filter(o => o.est !== 'rep');
-  const def  = ctx.tras || fabs.find(o => o.linea === ctx.puesto) || fabs[0] || null;
-  $('#opsTras').innerHTML =
-    fabs.map((o, k) => `<option value="${k}" ${o === def ? 'selected' : ''}>` +
-      `Tras ${o.orden} · ${o.linea} · ${(ORD_EST[o.est] || {}).txt || o.est} · fin ${o.fin}</option>`).join('') +
-    `<option value="" ${def ? '' : 'selected'}>Sin encadenar · puesto ${ctx.puesto} · pendiente de planificar</option>`;
-  opsFabs = fabs;
-  actualizarNotaTras();
-  renderOperaciones();
+function abrirOperaciones(lotes, tras){
+  wiz = lotes.map(({ i, l }) => {
+    const e = NECMAT[i], lo = e.lotes[l];
+    const motivos = lo.motivos.map((m, j) => ({ m, j })).filter(({ j }) => necSel.has(kMot(i, l, j)))
+      .map(({ m }) => ({ motivo: m.motivo, cant: m.cant, ref: m }));
+    const fabs = fabsMat(e);
+    const t = tras && fabs.includes(tras) ? tras : null;      // «Crear orden a continuación» (solo su material)
+    const linea = t ? t.linea : (fabs[0] ? fabs[0].linea : e.puesto);
+    return { e, i, lote: lo.lote, motivos, cant: motivos.reduce((s, m) => s + m.cant, 0),
+             ruta: hojaRuta(e.mat, e.matfab, e.nom), linea,
+             tras: t || fabs.find(o => o.linea === linea) || null,
+             selOp: new Set(), selComp: new Set(), opQty: {}, exp: null, creada: null };
+  });
+  wiz.forEach(dr => dr.exp = new Set(dr.ruta.map(o => o.id)));
+  wizK = 0; wizCreadas = [];
+  $('#opsAgr').checked = false;
+  renderWiz();
   $('#opsOverlay').classList.add('show');
 }
-let opsFabs = [];
-function trasSeleccionada(){
-  const v = $('#opsTras').value;
-  return v === '' ? null : opsFabs[+v];
-}
-function actualizarNotaTras(){
-  const o = trasSeleccionada();
-  // si ya hay reprocesos encadenados a esa orden, la nueva va detrás del último
-  let ult = o ? o.row : null, idx = o ? ROWS.indexOf(o.row) : -1;
-  while (o && ROWS[idx + 1] && ROWS[idx + 1].trasRow === o.row) ult = ROWS[++idx];
-  $('#opsTrasNote').textContent = o
-    ? `La orden se planifica en ${o.linea} a continuación de ${o.orden}` +
-      (ult !== o.row ? ` y del reproceso ${ult.oenv}` : '') +
-      ` (inicio ${ult.fin}), sin cambio de formato.` +
-      (o.linea !== opsCtx.puesto ? ` Sustituye al puesto del material (${opsCtx.puesto}).` : '')
-    : `La orden se planifica en ${opsCtx.puesto} sin encadenar, tras la última orden del puesto.`;
-}
-$('#opsTras').addEventListener('change', actualizarNotaTras);
 
-/* Fechas "d/m/yyyy h:mm:ss" (mismo formato que la rejilla) */
-const pad2 = n => String(n).padStart(2, '0');
-const fmtFecha = d => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ` +
-                      `${d.getHours()}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
-/* Duración estimada del reproceso (EJEMPLO): cadencia fija por operación marcada.
-   Con datos reales vendría de los tiempos de la hoja de ruta. */
-const CADENCIA_REP_UD_H = 600;
-function duracionReprocesoMin(cant, nOps){
-  return Math.max(30, Math.ceil(cant / CADENCIA_REP_UD_H * 60) * Math.max(1, nOps));
+/* inicio previsto de la orden según línea / encadenado (incluye las ya creadas) */
+function inicioPrevisto(dr){
+  if (dr.tras){
+    let idx = ROWS.indexOf(dr.tras.row);
+    while (ROWS[idx + 1] && ROWS[idx + 1].trasRow === dr.tras.row) idx++;
+    return { fin: ROWS[idx].fin, tras: ROWS[idx] };
+  }
+  const fines = ROWS.filter(x => x.linea === dr.linea && x.fin);
+  if (!fines.length) return { fin: '', tras: null };
+  const ult = fines.reduce((a, b) => parseFecha(b.fin) > parseFecha(a.fin) ? b : a);
+  return { fin: ult.fin, tras: ult };
+}
+
+function renderWiz(){
+  const dr = wiz[wizK], e = dr.e, n = wiz.length;
+  const pend = wiz.filter(d => !d.creada).length;
+  $('#opsTitulo').textContent = `Orden ${wizK + 1} de ${n}`;
+  $('#opsEstado').innerHTML = dr.creada
+    ? `<span class="repbadge liberada">✔ Creada ${dr.creada.oenv} · ${dr.creada.puesto} · ${dr.creada.ini} → ${dr.creada.fin}</span>` : '';
+  $('#opsMat').textContent = `${e.mat} - ${e.nom}`;
+  $('#opsLote').innerHTML = `<b>${dr.lote}</b> &nbsp;·&nbsp; Stock bloqueado seleccionado: <b>${nf0(dr.cant)}</b> ud.`;
+  $('#opsMot').textContent = dr.motivos.map(m => `${m.motivo} (${nf0(m.cant)})`).join(' · ');
+
+  // línea: todas las del maestro; encadenar: órdenes de fabricación del material en esa línea
+  const ro = !!dr.creada;
+  $('#opsLinea').innerHTML = PUESTOS.map(p => `<option ${p === dr.linea ? 'selected' : ''}>${p}</option>`).join('');
+  const fabs = fabsMat(e).filter(o => o.linea === dr.linea);
+  $('#opsTras').innerHTML =
+    fabs.map((o, k) => `<option value="${k}" ${o === dr.tras ? 'selected' : ''}>` +
+      `Tras ${o.orden} · ${(ORD_EST[o.est] || {}).txt || o.est} · fin ${o.fin}</option>`).join('') +
+    `<option value="" ${dr.tras ? '' : 'selected'}>Al final de la línea ${dr.linea}</option>`;
+  $('#opsTras').dataset.fabs = JSON.stringify(fabs.map(o => e.ordenes.indexOf(o)));
+  $('#opsLinea').disabled = $('#opsTras').disabled = ro;
+  const ip = inicioPrevisto(dr);
+  $('#opsTrasNote').textContent = ro ? '' : dr.tras
+    ? `Se planifica en ${dr.linea} a continuación de ${dr.tras.orden}` +
+      (ip.tras !== dr.tras.row ? ` y del reproceso ${ip.tras.oenv}` : '') + ` · inicio ${ip.fin}, sin cambio de formato.`
+    : (ip.fin ? `Se planifica al final de ${dr.linea}, tras ${ip.tras.oenv || ip.tras.ofab} · inicio ${ip.fin}.`
+              : `Sin órdenes en ${dr.linea}: se planifica a partir de ahora.`);
+
+  renderOperaciones();
+  $('#opsPrev').disabled = wizK === 0;
+  $('#opsNext').disabled = wizK === n - 1;
+  const agr = $('#opsAgr').checked;
+  $('#opsOk').textContent = agr ? `Crear todas (${pend})` : 'Crear orden';
+  $('#opsOk').disabled = agr ? pend === 0 : ro;
 }
 
 function renderOperaciones(){
+  const dr = wiz[wizK], ro = !!dr.creada;
   const tb = $('#opsBody');
   let html = '';
-  opsRuta.forEach(o => {
-    const selOp   = opsSelOp.has(o.id);
-    const nComp   = o.comps.length;
-    const nCompS  = o.comps.filter(c => opsSelComp.has(ckComp(o.id, c))).length;
-    const someOp  = selOp && nComp > 0 && nCompS < nComp;
-    const exp     = opsExp.has(o.id);
+  dr.ruta.forEach(o => {
+    const selOp  = dr.selOp.has(o.id);
+    const nComp  = o.comps.length;
+    const nCompS = o.comps.filter(c => dr.selComp.has(ckComp(o.id, c))).length;
+    const someOp = selOp && nComp > 0 && nCompS < nComp;
+    const exp    = dr.exp.has(o.id);
     html += `<tr class="oprow">
       <td class="exp">${nComp ? `<span class="expbtn" data-expop="${o.id}">${exp ? '▼' : '▶'}</span>` : ''}</td>
-      <td class="chk"><input type="checkbox" data-op="${o.id}" ${selOp ? 'checked' : ''} ${someOp ? 'data-indet="1"' : ''}></td>
+      <td class="chk"><input type="checkbox" data-op="${o.id}" ${selOp ? 'checked' : ''} ${someOp ? 'data-indet="1"' : ''} ${ro ? 'disabled' : ''}></td>
       <td class="mono">${o.id}</td>
-      <td>${o.nom}</td>
-      <td class="n">${nComp ? nComp + ' comp.' : ''}</td>
-      <td></td>
+      <td>${o.nom}${nComp ? ` <span class="ncomp">${nComp} comp.</span>` : ''}</td>
+      <td class="n"><input type="number" class="opqty" data-opqty="${o.id}" min="1" max="${dr.cant}" step="1"
+           value="${selOp ? dr.opQty[o.id] : ''}" ${selOp && !ro ? '' : 'disabled'} title="Unidades a reprocesar en esta operación"></td>
+      <td>ud.</td>
     </tr>`;
     if (!exp) return;
     if (!nComp){
-      html += `<tr class="comprow"><td></td><td></td><td></td>
-        <td class="nocomp">Sin componentes</td><td></td><td></td></tr>`;
+      html += `<tr class="comprow"><td></td><td></td><td></td><td class="nocomp">Sin componentes</td><td></td><td></td></tr>`;
       return;
     }
     o.comps.forEach(c => {
-      const s = opsSelComp.has(ckComp(o.id, c));
+      const s = dr.selComp.has(ckComp(o.id, c));
       html += `<tr class="comprow">
         <td class="exp"></td>
-        <td class="chk"><input type="checkbox" data-comp="${ckComp(o.id, c)}" ${s ? 'checked' : ''}></td>
+        <td class="chk"><input type="checkbox" data-comp="${ckComp(o.id, c)}" ${s ? 'checked' : ''} ${ro ? 'disabled' : ''}></td>
         <td class="mono">${c.pos}</td>
         <td class="compden"><span class="mono">${c.comp}</span> · ${c.den}</td>
         <td class="n">${c.cant}</td>
@@ -1407,76 +1463,111 @@ function renderOperaciones(){
   tb.innerHTML = html;
   tb.querySelectorAll('input[data-indet]').forEach(cb => cb.indeterminate = true);
 
-  // operación: al marcarla se marcan todos sus componentes (y al desmarcarla, se quitan)
+  const marcarOp = (id, on) => {
+    const op = dr.ruta.find(o => o.id === id);
+    if (on){
+      dr.selOp.add(id); op.comps.forEach(c => dr.selComp.add(ckComp(id, c)));
+      if (!dr.opQty[id]) dr.opQty[id] = cantPropuesta(dr, op);
+    } else { dr.selOp.delete(id); op.comps.forEach(c => dr.selComp.delete(ckComp(id, c))); }
+  };
   tb.querySelectorAll('input[data-op]').forEach(cb => cb.addEventListener('change', e => {
-    const id = e.target.dataset.op;
-    const op = opsRuta.find(o => o.id === id);
-    if (e.target.checked){
-      opsSelOp.add(id);
-      op.comps.forEach(c => opsSelComp.add(ckComp(id, c)));
-    } else {
-      opsSelOp.delete(id);
-      op.comps.forEach(c => opsSelComp.delete(ckComp(id, c)));
-    }
-    renderOperaciones();
+    marcarOp(e.target.dataset.op, e.target.checked); renderOperaciones();
   }));
-  // componente: si se marca uno, su operación entra en la orden
   tb.querySelectorAll('input[data-comp]').forEach(cb => cb.addEventListener('change', e => {
-    const k = e.target.dataset.comp;
-    if (e.target.checked){ opsSelComp.add(k); opsSelOp.add(k.split(':')[0]); }
-    else opsSelComp.delete(k);
+    const k = e.target.dataset.comp, id = k.split(':')[0];
+    if (e.target.checked){ dr.selComp.add(k); if (!dr.selOp.has(id)){ dr.selOp.add(id);
+      if (!dr.opQty[id]) dr.opQty[id] = cantPropuesta(dr, dr.ruta.find(o => o.id === id)); } }
+    else dr.selComp.delete(k);
     renderOperaciones();
   }));
-  // desplegar / plegar los componentes de una operación
+  tb.querySelectorAll('input[data-opqty]').forEach(inp => inp.addEventListener('input', e => {
+    dr.opQty[e.target.dataset.opqty] = Math.round(+e.target.value) || 0;
+  }));
   tb.querySelectorAll('.expbtn[data-expop]').forEach(sp => sp.addEventListener('click', () => {
     const id = sp.dataset.expop;
-    if (opsExp.has(id)) opsExp.delete(id); else opsExp.add(id);
+    if (dr.exp.has(id)) dr.exp.delete(id); else dr.exp.add(id);
     renderOperaciones();
   }));
-  $('#opsChkAll').checked = opsRuta.every(o => opsSelOp.has(o.id));
+  $('#opsChkAll').checked = dr.ruta.every(o => dr.selOp.has(o.id));
+  $('#opsChkAll').disabled = ro;
+  $('#opsChkAll').onchange = e => { dr.ruta.forEach(o => marcarOp(o.id, e.target.checked)); renderOperaciones(); };
 }
 
-/* Confirmar: CREA LA ORDEN de reproceso (nº de orden + operaciones y componentes
-   de la hoja de ruta) y la inserta en Control de Producción con su lote, en el
-   puesto elegido y, si se ha encadenado, justo detrás de la orden de fabricación;
-   inicio y fin se calculan según esa posición. En Control solo se libera. */
-function confirmarOperaciones(){
-  if (!opsSelOp.size){ toast('Marque al menos una operación de la hoja de ruta', 'warn'); return; }
-  const ctx = opsCtx, e = ctx.nec;
-  const operaciones = opsRuta.filter(o => opsSelOp.has(o.id)).map(o => ({
-    id: o.id, nom: o.nom,
-    comps: o.comps.filter(c => opsSelComp.has(ckComp(o.id, c))),
-  }));
-  const nComp = operaciones.reduce((s, o) => s + o.comps.length, 0);
+$('#opsLinea').addEventListener('change', e => {
+  const dr = wiz[wizK];
+  dr.linea = e.target.value;
+  dr.tras = fabsMat(dr.e).find(o => o.linea === dr.linea) || null;   // por defecto, tras la del material en esa línea
+  renderWiz();
+});
+$('#opsTras').addEventListener('change', e => {
+  const dr = wiz[wizK], idx = JSON.parse(e.target.dataset.fabs || '[]');
+  dr.tras = e.target.value === '' ? null : dr.e.ordenes[idx[+e.target.value]];
+  renderWiz();
+});
+$('#opsPrev').addEventListener('click', () => { if (wizK > 0){ wizK--; renderWiz(); } });
+$('#opsNext').addEventListener('click', () => { if (wizK < wiz.length - 1){ wizK++; renderWiz(); } });
+$('#opsAgr').addEventListener('change', renderWiz);
 
-  const tras = trasSeleccionada();
-  let puesto = ctx.puesto, pos = 0;
+/* Fechas "d/m/yyyy h:mm:ss" (mismo formato que la rejilla) */
+const pad2 = n => String(n).padStart(2, '0');
+const fmtFecha = d => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()} ` +
+                      `${d.getHours()}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+/* Duración estimada del reproceso (EJEMPLO): cadencia fija sobre la suma de las
+   cantidades de sus operaciones. Con datos reales vendría de la hoja de ruta. */
+const CADENCIA_REP_UD_H = 600;
+function duracionReprocesoMin(udsOperaciones){
+  return Math.max(30, Math.ceil(udsOperaciones / CADENCIA_REP_UD_H * 60));
+}
+
+/* valida un borrador; devuelve el texto del error o '' */
+function validarOrden(dr){
+  if (!dr.selOp.size) return 'marque al menos una operación de la hoja de ruta';
+  for (const id of dr.selOp){
+    const q = dr.opQty[id] || 0, nom = dr.ruta.find(o => o.id === id).nom;
+    if (q <= 0) return `indique la cantidad de ${nom}`;
+    if (q > dr.cant) return `la cantidad de ${nom} (${nf0(q)}) supera el stock seleccionado del lote (${nf0(dr.cant)})`;
+  }
+  return '';
+}
+
+/* CREA LA ORDEN de reproceso (nº de orden + operaciones con su cantidad y componentes)
+   y la inserta en Control de Producción en su línea: tras la orden de fabricación
+   elegida (y los reprocesos ya encadenados a ella) o al final de la línea; inicio y
+   fin se calculan según esa posición. En Control solo se libera. */
+function crearOrdenBorrador(dr){
+  const e = dr.e, puesto = dr.linea, tras = dr.tras;
+  const operaciones = dr.ruta.filter(o => dr.selOp.has(o.id)).map(o => ({
+    id: o.id, nom: o.nom, cant: dr.opQty[o.id],
+    comps: o.comps.filter(c => dr.selComp.has(ckComp(o.id, c))),
+  }));
+  let pos;
   if (tras){
-    puesto = tras.linea;
     let idx = ROWS.indexOf(tras.row);
     while (ROWS[idx + 1] && ROWS[idx + 1].trasRow === tras.row) idx++;   // tras otros reprocesos ya encadenados
     pos = idx + 1;
+  } else {
+    const ip = inicioPrevisto(dr);
+    pos = ip.tras ? ROWS.indexOf(ip.tras) + 1 : ROWS.length;
   }
-
   const row = {
     tipo: 'reproceso', repState: 'creada',
     est: 'wait', semi: false,
     ofab: '', cfab: 0, oenv: String(++repSeq),
-    ini: '', fin: '', lote: ctx.lote,
+    ini: '', fin: '', lote: dr.lote,
     mat: e.mat, rot: '', brk: false,
     nom: e.nom, fmt: e.fmt, granel: 0,
     matfab: e.matfab, pedido: '',
     puesto, linea: puesto, proc: '',
-    plan: ctx.cant, fab: 0,
+    plan: dr.cant, fab: 0,
     bloq: 0, bloqDet: [],
-    motivos: ctx.motivos.map(({ motivo, cant }) => ({ motivo, cant })), operaciones,
+    motivos: dr.motivos.map(({ motivo, cant }) => ({ motivo, cant })), operaciones,
     tras: tras ? tras.orden : '', trasRow: tras ? tras.row : null,
   };
   ROWS.splice(pos, 0, row);
   fechasReproceso(row);
 
-  // reflejarlo en el desglose Planificado del material, justo detrás de su orden
-  const entrada = { linea: puesto, est: 'rep', cant: ctx.cant, lote: ctx.lote, row };
+  // desglose Planificado del material: justo detrás de su orden
+  const entrada = { linea: puesto, est: 'rep', cant: dr.cant, lote: dr.lote, row };
   if (tras){
     let k = e.ordenes.indexOf(tras);
     while (e.ordenes[k + 1] && e.ordenes[k + 1].est === 'rep') k++;
@@ -1484,36 +1575,52 @@ function confirmarOperaciones(){
   } else e.ordenes.push(entrada);
 
   // los motivos quedan cubiertos por la orden (no se pueden volver a seleccionar)
-  ctx.motivos.forEach(m => { m.ref.repRow = row; });
+  dr.motivos.forEach(m => { m.ref.repRow = row; necSel.forEach(k => {
+    const [i, l, j] = k.split(':').map(Number);
+    if (NECMAT[i].lotes[l] && NECMAT[i].lotes[l].motivos[j] === m.ref) necSel.delete(k);
+  }); });
+  dr.creada = row;
+  wizCreadas.push(row);
+  return row;
+}
 
-  seleccion.clear();          // los índices de ROWS se desplazan al insertar
-  necSel.clear();
-  cerrarOperaciones();
+function confirmarOperaciones(){
+  const agr = $('#opsAgr').checked;
+  const objetivo = agr ? wiz.filter(d => !d.creada) : [wiz[wizK]].filter(d => !d.creada);
+  if (!objetivo.length) return;
+  for (const dr of objetivo){
+    const err = validarOrden(dr);
+    if (err){ wizK = wiz.indexOf(dr); renderWiz(); toast(`Orden ${wizK + 1} (lote ${dr.lote}): ${err}`, 'warn'); return; }
+  }
+  const filas = objetivo.map(crearOrdenBorrador);
   necRender();
-  cambiarVista('control');
-  seleccion.add(ROWS.indexOf(row));   // queda seleccionada, lista para «Liberar Orden de Reproceso»
-  render();
-  toast(`Orden de reproceso ${row.oenv} creada · lote ${ctx.lote} · ${nf0(ctx.cant)} ud. · ` +
-        `${operaciones.length} op. / ${nComp} comp. · ${puesto} · ${row.ini} → ${row.fin}` +
-        (tras ? ` · tras ${tras.orden}` : ''));
+  const sig = wiz.findIndex(d => !d.creada);
+  if (sig === -1){ cerrarOperaciones(); return; }
+  wizK = sig; renderWiz();
+  toast(`Orden(es) de reproceso creada(s): ${filas.map(r => `${r.oenv} (${r.puesto} · ${r.ini} → ${r.fin})`).join(', ')}`);
 }
 
+/* al cerrar: si se ha creado alguna orden se muestra en Control, seleccionada */
 function cerrarOperaciones(){
+  if (!$('#opsOverlay').classList.contains('show')) return;
   $('#opsOverlay').classList.remove('show');
-  opsCtx = null; opsRuta = [];
-  opsSelOp.clear(); opsSelComp.clear(); opsExp.clear();
-  render();
+  const creadas = wizCreadas;
+  wiz = []; wizCreadas = [];
+  if (creadas.length){
+    seleccion.clear();
+    necRender();
+    cambiarVista('control');
+    creadas.forEach(r => seleccion.add(ROWS.indexOf(r)));
+    render();
+    toast(`Órdenes de reproceso creadas: ${creadas.length} · ` +
+          creadas.map(r => `${r.oenv} lote ${r.lote} ${r.puesto} ${r.ini} → ${r.fin}`).join(' | '));
+  }
 }
-$('#opsChkAll').addEventListener('change', e => {
-  if (e.target.checked){
-    opsRuta.forEach(o => { opsSelOp.add(o.id); o.comps.forEach(c => opsSelComp.add(ckComp(o.id, c))); });
-  } else { opsSelOp.clear(); opsSelComp.clear(); }
-  renderOperaciones();
-});
 $('#opsOk').addEventListener('click', confirmarOperaciones);
 $('#opsCancel').addEventListener('click', cerrarOperaciones);
 $('#opsClose').addEventListener('click', cerrarOperaciones);
 $('#opsOverlay').addEventListener('click', e => { if (e.target.id === 'opsOverlay') cerrarOperaciones(); });
+
 
 /* ===================================================================
    PANTALLA: NECESIDADES (como GPP) — MTS (previsión), MTO (una línea por
@@ -1829,11 +1936,10 @@ function necRender(){
 
   const lotesSel = lotesSeleccionados();
   const sumaTotal = NECMAT.reduce((s, e, i) => s + sumSelMat(i), 0);
-  const avisoLotes = lotesSel.length > 1 ? `  ·  ⚠ ${lotesSel.length} lotes seleccionados (una orden de reproceso solo puede llevar 1)` : '';
+  const avisoLotes = lotesSel.length ? `  ·  Lotes: ${lotesSel.length} (una orden por lote)` : '';
   $('#necCount').textContent =
     `Necesidades: ${filas.filter(f => f.tipo !== 'REP').length}  ·  Reproceso: ${filas.filter(f => f.tipo === 'REP').length}` +
     `  ·  Seleccionadas: ${necDSel.size}  ·  Motivos: ${necSel.size}  ·  Cant. a reprocesar: ${nf0(sumaTotal)}${avisoLotes}`;
-  $('#necDot').style.background = lotesSel.length > 1 ? '#d9534f' : '#27ae60';
 }
 
 function necToast(msg, tipo){
@@ -1842,28 +1948,15 @@ function necToast(msg, tipo){
   $('#necDot').style.background = tipo === 'warn' ? '#e0a800' : (tipo === 'bad' ? '#d9534f' : '#27ae60');
 }
 
-/* Crear la ORDEN de reproceso: valida un único lote y abre el pop-up de
-   operaciones / componentes de la hoja de ruta. */
+/* Crear las ÓRDENES de reproceso: una por lote seleccionado (pueden ser varios
+   lotes y de varios materiales); abre el pop-up «Crear Órdenes de Reproceso». */
 function necCrearOrden(tras){
   if (!(tras && tras.row)) tras = null;      // llamado desde el botón: sin orden destino
   const lotesSel = lotesSeleccionados();
   if (!lotesSel.length){
-    necToast('Despliegue una necesidad ♻ REPROCESO y marque los motivos del lote a reprocesar', 'warn'); return;
+    necToast('Despliegue una necesidad de Reproceso y marque los motivos de los lotes a reprocesar', 'warn'); return;
   }
-  if (lotesSel.length > 1){
-    necToast(`Una orden de reproceso solo puede llevar UN lote (hay ${lotesSel.length} seleccionados)`, 'bad');
-    return;
-  }
-  const { i, l } = lotesSel[0];
-  const e = NECMAT[i], lo = e.lotes[l];
-  const motivos = lo.motivos
-    .map((m, j) => ({ m, j }))
-    .filter(({ j }) => necSel.has(kMot(i, l, j)))
-    .map(({ m }) => ({ motivo: m.motivo, cant: m.cant, ref: m }));
-  abrirOperaciones({
-    nec: e, lote: lo.lote, puesto: e.puesto, motivos, tras,
-    cant: motivos.reduce((s, m) => s + m.cant, 0),
-  });
+  abrirOperaciones(lotesSel, tras);
 }
 
 /* ---------- Cinta de Necesidades ---------- */

@@ -86,19 +86,26 @@ otra pantalla de necesidades.
   - **MTS / MTO:** tabla *Forecast* (Material, Forecast, Fecha Forecast, Centro, Área Planificación) y
     tabla *Stock* (Centro, Área Planificación, Material, Stock).
   - **Reproceso:** una tabla con una fila por **lote + motivo**: check, *Lote*, *Motivo* (con la operación
-    que falta), *Stock Bloqueado* y *Ubicación* (la matrícula, en el tooltip). Los checks marcados son
-    los que entran en la orden de reproceso (todos del mismo lote).
+    que falta), *Stock Bloqueado* y *Ubicación* (la matrícula, en el tooltip). Se pueden marcar motivos
+    de **varios lotes** (y de varios materiales): se crea **una orden por lote**.
 - **Motivos reprocesables:** maestro de ejemplo `MOTIVO_REPROCESO` (motivo → operación que falta, p. ej.
   *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
   que se desactive *Solo motivos reprocesables*.
-- **Flujo de reproceso (la orden se crea en Necesidades):** se marcan los motivos de **un único lote** →
-  *Crear Orden Reproceso* → se marcan a mano las operaciones y componentes de la hoja de ruta (**vienen
-  todos sin marcar**) y se elige **Encadenar** tras una orden de fabricación del material (misma línea,
-  sin cambio de formato; también desde *Planificado* con *♻ Crear orden a continuación*) → se **crea la
-  orden** (nº de orden + operaciones informadas) y se inserta en *Control de Producción* en esa
-  posición, con **inicio y fin calculados**: inicio = fin de la orden anterior de la secuencia (la de
-  fabricación o el último reproceso encadenado a ella); sin encadenar = fin de la última orden del
-  puesto; fin = inicio + duración estimada.
+- **Flujo de reproceso (las órdenes se crean en Necesidades):** se marcan los motivos de uno o varios
+  lotes → *Crear Orden Reproceso* → pop-up **Crear Órdenes de Reproceso** (como *Crear Ordenes de
+  Envasado*): **Orden k de N**, una por lote, navegando con ◀ ▶ sin salir del pop-up. En cada orden:
+  - **Línea** (cualquier puesto) y **Encadenar**: tras una orden de fabricación del material en esa
+    línea (sin cambio de formato) o *al final de la línea*. También se preselecciona desde *Planificado*
+    con *♻ Crear orden a continuación*.
+  - **Operaciones** de la hoja de ruta (vienen **sin marcar**) con su **cantidad editable**: p. ej. 5 ud.
+    de estuchado y 3 de etiquetado del mismo lote. Al marcar una operación se propone la cantidad de
+    los motivos que la piden (SIN ESTUCHE → ESTUCHADO) o, si no, todo lo seleccionado del lote; no puede
+    superar el stock seleccionado del lote. Los componentes se marcan con su operación.
+  - **Crear orden** crea la actual y pasa a la siguiente; con **Creación agrupada**, *Crear todas* crea
+    todas las pendientes. Al cerrar, las órdenes creadas se muestran seleccionadas en Control.
+  - Cada orden se inserta en *Control de Producción* en su posición con **inicio y fin calculados**
+    (inicio = fin de la orden anterior en la secuencia; fin = inicio + duración estimada sobre la suma de
+    las cantidades de sus operaciones).
 - **Control de Producción:** la orden de reproceso solo se **libera** (*Liberar Orden de Reproceso*).
   Estados: *Orden creada → Orden liberada*. Los motivos incluidos quedan marcados con el nº de orden y
   no se pueden volver a seleccionar.
