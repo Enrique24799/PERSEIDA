@@ -1,0 +1,1116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>GPP · Necesidades de envío (Traslado + Venta) y Camiones</title>
+<style>
+  :root {
+    --pri: #e5006d; --pri-d: #c2005c; --pri-l: #fde7f1;
+    --bd: #dcdfe4; --bd2: #eceef1; --ink: #1f2328; --mut: #667085; --bg: #f3f4f6;
+    --tras: #6d28d9; --tras-l: #ede9fe;
+    --vent: #0f766e; --vent-l: #d4f4ee;
+    --ok: #7cc142; --fab: #d9efc9; --warn: #f6be00; --bad: #ef4136;
+    --st-PTE: #e45b5b; --st-CARGA: #2eaa4f; --st-CARGADO: #2b9bc4; --st-ALB: #f2c12e; --st-ANUL: #f3b2a4;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Segoe UI", system-ui, Roboto, Arial, sans-serif; font-size: 13px; color: var(--ink); background: var(--bg); }
+  button, input, select, textarea { font: inherit; color: inherit; }
+
+  /* ---------- Navegación ---------- */
+  .topnav { display: flex; align-items: center; gap: 22px; background: #fff; border-bottom: 1px solid var(--bd); padding: 0 18px; height: 46px; position: sticky; top: 0; z-index: 40; }
+  .brand { font-weight: 700; color: var(--pri); letter-spacing: .5px; }
+  .topnav nav { display: flex; gap: 4px; height: 100%; }
+  .topnav nav a { display: flex; align-items: center; padding: 0 14px; cursor: pointer; color: var(--mut); border-bottom: 3px solid transparent; font-weight: 600; user-select: none; }
+  .topnav nav a.on { color: var(--ink); border-bottom-color: var(--pri); }
+  .topnav .demo { margin-left: auto; font-size: 12px; color: var(--mut); }
+  .screen { padding: 14px 16px 30px; display: none; }
+  .screen.on { display: block; }
+
+  /* ---------- Paneles y barras ---------- */
+  .panel { background: #fff; border: 1px solid var(--bd); border-radius: 6px; margin-bottom: 12px; }
+  .fbar { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 12px 14px; }
+  .fbar .lbl { font-size: 11px; font-weight: 700; letter-spacing: .3px; text-transform: uppercase; }
+  .fgrp { display: flex; align-items: center; gap: 7px; }
+  input[type=date], input[type=text], input[type=number], select, textarea { border: 1px solid #c9ced6; border-radius: 4px; padding: 5px 8px; background: #fff; height: 31px; }
+  textarea { height: 54px; width: 100%; resize: vertical; }
+  input[type=text].mat { width: 190px; }
+  select { min-width: 120px; }
+  .chk { display: flex; align-items: center; gap: 6px; font-size: 12px; cursor: pointer; user-select: none; }
+  input[type=checkbox] { accent-color: var(--pri); width: 15px; height: 15px; cursor: pointer; }
+  .btn { border: 1px solid #c9ced6; background: #fff; border-radius: 4px; padding: 5px 13px; height: 31px; cursor: pointer; font-weight: 600; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover:not(:disabled) { background: #f6f7f9; }
+  .btn.pri { background: var(--pri); border-color: var(--pri); color: #fff; }
+  .btn.pri:hover:not(:disabled) { background: var(--pri-d); }
+  .btn.danger { color: #b42318; border-color: #f0b4ae; }
+  .btn.sm { height: 25px; padding: 2px 9px; font-size: 12px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .sep { width: 1px; align-self: stretch; background: var(--bd); margin: 0 2px; }
+  .seg { display: inline-flex; border: 1px solid #c9ced6; border-radius: 4px; overflow: hidden; }
+  .seg button { border: 0; background: #fff; padding: 5px 12px; height: 29px; cursor: pointer; border-right: 1px solid #c9ced6; font-weight: 600; color: var(--mut); }
+  .seg button:last-child { border-right: 0; }
+  .seg button.on { background: var(--pri-l); color: var(--pri-d); }
+  .selbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 9px 14px; border-top: 1px solid var(--bd2); background: #fafbfc; border-radius: 0 0 6px 6px; }
+  .selinfo { font-size: 12px; color: var(--mut); }
+  .selinfo b { color: var(--ink); }
+  .grow { flex: 1; }
+  .hint { font-size: 12px; color: var(--mut); padding: 0 14px 10px; }
+
+  /* ---------- Chips y badges ---------- */
+  .tipo { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+  .tipo.T { background: var(--tras-l); color: var(--tras); }
+  .tipo.V { background: var(--vent-l); color: var(--vent); }
+  .tipo.M { background: #eef0f3; color: #475467; }
+  .est { display: inline-block; min-width: 92px; text-align: center; padding: 1px 8px; border-radius: 3px; font-size: 11px; font-weight: 700; color: #fff; text-transform: uppercase; }
+  .est.PTE { background: var(--st-PTE); } .est.CARGA { background: var(--st-CARGA); } .est.CARGADO { background: var(--st-CARGADO); }
+  .est.ALB { background: var(--st-ALB); color: #5a4300; } .est.ANUL { background: var(--st-ANUL); color: #7a2618; }
+  .disp { display: inline-block; min-width: 84px; text-align: center; padding: 1px 7px; border-radius: 3px; font-size: 11px; font-weight: 700; }
+  .disp.ok { background: var(--ok); color: #fff; }
+  .disp.fab { background: var(--fab); color: #2f5d12; }
+  .disp.warn { background: var(--warn); color: #4a3800; }
+  .disp.bad { background: var(--bad); color: #fff; }
+  .flag { display: inline-block; padding: 0 6px; border: 1px solid #c9ced6; border-radius: 3px; font-size: 11px; font-weight: 600; background: #f8f9fb; }
+  .tchip { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 10px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid; margin: 1px 2px 1px 0; white-space: nowrap; }
+  .tchip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .tchip.PTE { color: #b42318; border-color: #f4b8b3; background: #fff4f3; }
+  .tchip.CARGA { color: #1c7c38; border-color: #a7dcb6; background: #f0faf3; }
+  .tchip.CARGADO, .tchip.ALB { color: #19708f; border-color: #a9d8ea; background: #eef8fc; }
+  .muted { color: var(--mut); }
+  .dots { display: inline-flex; gap: 3px; }
+  .dots i { font-style: normal; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 3px; }
+  .cap { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .capbar { width: 70px; height: 7px; border-radius: 4px; background: #eceef1; overflow: hidden; display: inline-block; }
+  .capbar i { display: block; height: 100%; background: #2b9bc4; }
+  .capbar i.full { background: #2eaa4f; } .capbar i.over { background: var(--bad); }
+
+  /* ---------- Tablas ---------- */
+  .tblwrap { overflow: auto; }
+  table.g { border-collapse: collapse; width: 100%; }
+  table.g th, table.g td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; white-space: nowrap; }
+  table.g th { font-weight: 600; background: #fff; }
+  table.g thead tr.grp th { font-weight: 700; }
+  table.g td.n, table.g th.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.g td.c, table.g th.c { text-align: center; }
+  table.g td.wrap { white-space: normal; min-width: 220px; }
+  table.g tbody tr.main:hover td { background: #fafafa; }
+  table.g tr.main.open > td { background: #fcf5f8; }
+  table.g td.x { width: 34px; text-align: center; cursor: pointer; color: #475467; font-size: 13px; user-select: none; }
+  table.g td.ck, table.g th.ck { width: 34px; text-align: center; }
+  table.g tr.det > td { background: #fff; padding: 12px 18px 16px 44px; }
+  table.g.inner th, table.g.inner td { padding: 5px 8px; font-size: 12.5px; }
+  table.g.inner tbody tr:nth-child(even) td { background: #fafafa; }
+  table.g.inner tr.selrow td { background: #fff4f9 !important; }
+  table.g tfoot td { font-weight: 700; background: #fff; }
+  .empty { padding: 26px; text-align: center; color: var(--mut); }
+  .tabs { display: flex; gap: 22px; border-bottom: 1px solid var(--bd2); margin-bottom: 10px; }
+  .tabs a { padding: 6px 2px 8px; cursor: pointer; color: #475467; border-bottom: 3px solid transparent; user-select: none; }
+  .tabs a.on { color: var(--ink); font-weight: 600; border-bottom-color: var(--pri); }
+  .sec-title { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--bd2); }
+  .sec-title h3 { margin: 0; font-size: 14px; }
+  .info { margin: 0 0 12px; padding: 8px 12px; background: #eef6ff; border: 1px solid #c7defc; border-radius: 6px; color: #1d4f91; font-size: 12.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; padding: 9px 14px; font-size: 12px; }
+  .legend .sw { display: inline-block; width: 30px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+  .legend .it { cursor: pointer; user-select: none; padding: 2px 4px; border-radius: 4px; }
+  .legend .it.on { background: var(--pri-l); }
+  table.g tr.selt > td { background: var(--pri) !important; color: #fff; }
+  table.g tr.selt > td .muted { color: #ffe0ef; }
+  .lock { font-size: 11.5px; color: var(--mut); }
+
+  /* ---------- Menú desplegable ---------- */
+  .dd { position: relative; }
+  .ddmenu { position: absolute; right: 0; top: 34px; background: #fff; border: 1px solid var(--bd); border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.12); min-width: 380px; z-index: 30; padding: 4px 0; display: none; }
+  .ddmenu.on { display: block; }
+  .ddmenu a { display: flex; gap: 8px; align-items: center; padding: 7px 12px; cursor: pointer; font-size: 12.5px; }
+  .ddmenu a:hover { background: #f6f7f9; }
+  .ddmenu .none { padding: 10px 12px; color: var(--mut); font-size: 12.5px; }
+
+  /* ---------- Modal ---------- */
+  .modal-bg { position: fixed; inset: 0; background: rgba(16,24,40,.45); display: none; align-items: flex-start; justify-content: center; z-index: 60; padding: 30px 16px; overflow: auto; }
+  .modal-bg.on { display: flex; }
+  .modal { background: #fff; border-radius: 8px; width: min(1320px, 100%); box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .modal.small { width: min(1050px, 100%); }
+  .m-head { display: flex; align-items: center; padding: 16px 20px 8px; }
+  .m-head h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  .m-close { margin-left: auto; border: 0; background: none; font-size: 22px; cursor: pointer; color: #475467; }
+  .m-tools { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; padding: 4px 20px 6px; }
+  .m-note { padding: 0 20px 8px; font-size: 12px; color: var(--mut); }
+  .m-note.warn { color: #93370d; }
+  .m-body { padding: 4px 20px 10px; max-height: 64vh; overflow: auto; }
+  .m-foot { display: flex; align-items: center; gap: 10px; padding: 12px 20px 16px; border-top: 1px solid var(--bd2); }
+  .tcard { border: 1px solid var(--bd); border-radius: 6px; padding: 12px 12px 10px; margin-bottom: 12px; }
+  .tc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font-weight: 700; }
+  .tc-head .cap { margin-left: auto; font-weight: 600; }
+  .tc-sub { font-size: 12px; color: var(--mut); margin: 4px 0 8px; }
+  details.tdata { margin: 0 0 10px; border: 1px solid var(--bd2); border-radius: 5px; background: #fafbfc; }
+  details.tdata summary { cursor: pointer; padding: 6px 10px; font-weight: 600; font-size: 12.5px; }
+  .tfields { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px 12px; padding: 4px 10px 10px; }
+  .tfields label { display: flex; flex-direction: column; gap: 3px; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .3px; }
+  .tfields label.wide { grid-column: span 3; }
+  .tfields input, .tfields select { width: 100%; }
+  .numin { width: 84px; text-align: right; }
+  .tcard table.g td.wrap { min-width: 150px; }
+  .rm { border: 0; background: none; cursor: pointer; color: #98a2b3; font-size: 15px; }
+  .rm:hover { color: #b42318; }
+
+  .toast { position: fixed; right: 18px; bottom: 18px; background: #101828; color: #fff; padding: 11px 16px; border-radius: 6px; font-size: 13px; box-shadow: 0 10px 30px rgba(0,0,0,.25); z-index: 80; opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; max-width: 520px; }
+  .toast.on { opacity: 1; transform: none; }
+  .toast a { color: #ff9ccc; cursor: pointer; pointer-events: auto; text-decoration: underline; }
+
+  @media print {
+    .topnav, .fbar .btn, .selbar, .legend .it, .noprint { display: none !important; }
+    body { background: #fff; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topnav">
+  <span class="brand">GPP</span>
+  <nav>
+    <a data-nav="nec" class="on">Necesidades de envío</a>
+    <a data-nav="cam">Camiones</a>
+  </nav>
+  <span class="demo">Prototipo · datos de ejemplo · hoy <b>17/12/2026</b></span>
+</header>
+
+<!-- =====================================================================
+     PANTALLA 1 · NECESIDADES DE ENVÍO (Traslado + Venta)
+     ===================================================================== -->
+<section class="screen on" id="scr-nec">
+
+  <div class="panel">
+    <div class="fbar">
+      <div class="fgrp"><span class="lbl">Fecha</span><input type="date" id="fDesde" /><span class="muted">–</span><input type="date" id="fHasta" /></div>
+      <div class="fgrp"><span class="lbl">Tipo</span>
+        <div class="seg" id="fTipo"><button data-v="all" class="on">Todos</button><button data-v="T">Traslado</button><button data-v="V">Venta</button></div>
+      </div>
+      <div class="fgrp"><span class="lbl">País</span><select id="fPais"></select></div>
+      <div class="fgrp"><span class="lbl">Almacén</span><select id="fAlm"></select></div>
+      <div class="fgrp"><span class="lbl">Destino / Cliente</span><select id="fDest" style="max-width:260px"></select></div>
+      <div class="fgrp"><span class="lbl">Material</span><input type="text" class="mat" id="fMat" placeholder="Código o nombre" /></div>
+      <label class="chk"><input type="checkbox" id="fDisp" /> Solo con disponibilidad</label>
+      <label class="chk"><input type="checkbox" id="fAsign" /> Incluir ya asignadas a camión</label>
+      <div class="grow"></div>
+      <button class="btn pri" id="btnRefresh">⟳ Actualizar</button>
+      <button class="btn" id="btnClear">Limpiar filtros</button>
+    </div>
+    <div class="selbar">
+      <span class="lbl" style="font-size:11px;font-weight:700">VER</span>
+      <div class="seg" id="fView"><button data-v="mat" class="on">Por material</button><button data-v="dest">Por destino</button></div>
+      <span class="selinfo" id="selInfo"></span>
+      <div class="grow"></div>
+      <button class="btn pri" id="btnGen" disabled>🚚 Generar camión</button>
+      <div class="dd">
+        <button class="btn" id="btnAdd" disabled>＋ Añadir a camión ▾</button>
+        <div class="ddmenu" id="ddAdd"></div>
+      </div>
+      <button class="btn" id="btnUnsel" disabled>Quitar selección</button>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="tblwrap" id="needsWrap"></div>
+    <div class="legend" style="border-top:1px solid var(--bd2)">
+      <b>Disponibilidad</b>
+      <span><span class="disp ok">Stock</span> Stock verificado ≥ cantidad pendiente</span>
+      <span><span class="disp fab">dd/mm</span> Fecha disponibilidad ≤ fecha necesidad</span>
+      <span><span class="disp warn">dd/mm</span> Fecha disponibilidad ≤ fecha necesidad, con faltas</span>
+      <span><span class="disp bad">dd/mm</span> Fecha disponibilidad &gt; fecha necesidad</span>
+      <span><span class="tipo T">Traslado</span> Solicitud de traslado (solped)</span>
+      <span><span class="tipo V">Venta</span> Pedido de venta</span>
+    </div>
+  </div>
+
+  <div class="panel" id="dayPanel">
+    <div class="sec-title">
+      <h3>Camiones del día</h3>
+      <input type="date" id="dayDate" />
+      <span class="muted" id="dayInfo"></span>
+      <div class="grow"></div>
+      <span class="lock">Solo los camiones <span class="est PTE" style="min-width:0">Pte. cargar</span> se pueden editar o anular.</span>
+      <button class="btn sm" data-nav="cam">Ver en Camiones →</button>
+    </div>
+    <div class="tblwrap" id="dayWrap"></div>
+  </div>
+</section>
+
+<!-- =====================================================================
+     PANTALLA 2 · CAMIONES (solo consulta + estado)
+     ===================================================================== -->
+<section class="screen" id="scr-cam">
+  <div class="info">Vista de <b>solo consulta</b>: aquí se siguen los camiones y su estado. Los camiones de traslado y de venta se crean, editan y anulan desde <a style="cursor:pointer;text-decoration:underline" data-nav="nec">Necesidades de envío</a>.</div>
+  <div class="panel">
+    <div class="fbar">
+      <div class="fgrp"><span class="lbl">Fechas</span><input type="date" id="cDesde" /><span class="muted">–</span><input type="date" id="cHasta" /></div>
+      <div class="fgrp"><span class="lbl">Tipo</span>
+        <div class="seg" id="cTipo"><button data-v="all" class="on">Todos</button><button data-v="T">Traslado</button><button data-v="V">Venta</button></div>
+      </div>
+      <button class="btn pri" id="cRefresh">⟳ Actualizar</button>
+      <button class="btn" onclick="window.print()">🖨 Imprimir</button>
+      <div class="grow"></div>
+      <button class="btn" id="cEdit" disabled title="Solo camiones en estado Pte. cargar">✎ Editar en Necesidades</button>
+      <button class="btn" id="cAdvance" disabled title="Simula el avance de estado que hace el almacén">▶ Avanzar estado (demo)</button>
+      <input type="text" id="cSearch" placeholder="🔍 Introduzca el texto a buscar…" style="width:240px" />
+    </div>
+  </div>
+  <div class="panel">
+    <div class="tblwrap" id="camWrap"></div>
+    <div class="legend" id="camLegend" style="border-top:1px solid var(--bd2)"></div>
+  </div>
+</section>
+
+<!-- Modal genérico -->
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* =======================================================================
+   PROTOTIPO · Necesidades de envío unificadas (Traslado + Venta) y
+   pantalla de Camiones de solo consulta.
+   Datos de EJEMPLO. Para conectar con datos reales basta sustituir
+   MATS / RAW_T / RAW_V / SEED_TRUCKS por las consultas correspondientes
+   y las funciones saveEditor() / anularTruck() por las llamadas reales.
+   ======================================================================= */
+
+/* ---------------- Utilidades ---------------- */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const D = s => { const [d, m, y] = s.slice(0, 10).split('/').map(Number); return new Date(y, m - 1, d); };
+const fd = d => d ? `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}` : '31/12/9999';
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromIso = v => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+const N = n => { n = Math.round(n); const s = String(Math.abs(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); return (n < 0 ? '-' : '') + s; };
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+const TODAY = new Date(2026, 11, 17);
+const MAX_PAL = 33;
+const TIPO_TXT = { T: 'Traslado', V: 'Venta', M: 'Mixto' };
+const EST_TXT = { PTE: 'Pte. cargar', CARGA: 'En carga', CARGADO: 'Cargado', ALB: 'Albaranado', ANUL: 'Anulado' };
+const EST_NEXT = { PTE: 'CARGA', CARGA: 'CARGADO', CARGADO: 'ALB' };
+const CAT_TXT = { ok: 'Stock verificado ≥ cantidad pendiente', fab: 'Fecha disponibilidad ≤ fecha necesidad', warn: 'Fecha disponibilidad ≤ fecha necesidad, con faltas de fabricación', bad: 'Fecha disponibilidad > fecha necesidad' };
+const CAT_RANK = { ok: 0, fab: 1, warn: 2, bad: 3 };
+
+/* ---------------- Maestro de materiales (EJEMPLO) ----------------
+   udPal = unidades por palet · stock = stock actual (UD)
+   fab = órdenes de fabricación planificadas · prev = previsión
+   faltas = faltas de componentes · compras = pedidos de compra      */
+const MATS = [
+  { code: '70909517', nom: 'MYLABEL ACOND NUTRICION INT 400ML 26', udPal: 1296, stock: 516,
+    prev: [{ f: '28/12/2026', ud: 6000, ver: '00', centro: '12', alm: '', area: '12_12PO' }] },
+  { code: '70909556', nom: 'LACURA CH KER HDTA INTEN+ACON 900 26', udPal: 45, stock: 45,
+    fab: [
+      { orden: '20087985', puesto: 'INDUSTRIAS CRISTIAN LAY, S.A.', ini: '17/12/2026', fin: '17/12/2026', cant: 4020 },
+      { orden: '20088135', puesto: 'INDUSTRIAS CRISTIAN LAY, S.A.', ini: '17/12/2026', fin: '17/12/2026', cant: 2470 },
+      { orden: '20087981', puesto: 'L1', ini: '01/03/2027', fin: '01/03/2027', cant: 16408 },
+      { orden: '20087982', puesto: 'L1', ini: '02/03/2027', fin: '02/03/2027', cant: 20113 },
+      { orden: '20087983', puesto: 'L1', ini: '02/03/2027', fin: '03/03/2027', cant: 9943 }],
+    compras: [{ pedido: '4500098812', pos: 10, prov: 'INDUSTRIAS CRISTIAN LAY, S.A.', cant: 6490, f: '17/12/2026' }],
+    prev: [{ f: '21/12/2026', ud: 600, ver: '00', centro: '12', alm: '', area: '12_12PO' },
+           { f: '28/12/2026', ud: 800, ver: '00', centro: '12', alm: '', area: '12_12PO' },
+           { f: '04/01/2027', ud: 896, ver: '00', centro: '12', alm: '', area: '12_12PO' }] },
+  { code: '70902545', nom: 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', udPal: 576, stock: 24800,
+    prev: [{ f: '04/01/2027', ud: 12000, ver: '00', centro: '12', alm: '', area: '12_1202' }] },
+  { code: '70901933', nom: 'ACOFAR STICK ARNICA/HARPAGOFITO 15G', udPal: 4800, stock: 16200 },
+  { code: '70908534', nom: 'ACOF. NESIRA CREMA MANOS ULTRAHID. 75 ML', udPal: 3600, stock: 11500 },
+  { code: '70908632', nom: 'ACO NESIRA CR FACIAL ATOPICA 50ML 25', udPal: 2880, stock: 1500,
+    fab: [{ orden: '20088041', puesto: 'LENCAJAD', ini: '21/12/2026 06:00', fin: '21/12/2026 09:30', cant: 3000 }],
+    faltas: [{ comp: '10031122', nom: 'TUBO 50ML NESIRA ATOPICA', orden: '20088041', cant: 1200, f: '20/12/2026' },
+             { comp: '10031123', nom: 'ESTUCHE NESIRA ATOPICA 50ML', orden: '20088041', cant: 800, f: '20/12/2026' }],
+    compras: [{ pedido: '4500099120', pos: 10, prov: 'ENVASES TUBOPLAST S.L.', cant: 5000, f: '19/12/2026' }] },
+  { code: '70909452', nom: 'ACOFARMA LOCION CALAMINA 50ML 26', udPal: 3000, stock: 0,
+    fab: [{ orden: '20088050', puesto: 'ENVTUBO2', ini: '20/12/2026 06:00', fin: '20/12/2026 11:15', cant: 6000 }],
+    faltas: [{ comp: '10029870', nom: 'FRASCO 50ML CALAMINA', orden: '20088050', cant: 2000, f: '19/12/2026' }],
+    compras: [{ pedido: '4500099133', pos: 20, prov: 'VIDRIERIA ANDALUZA S.A.', cant: 6000, f: '19/12/2026' }] },
+  { code: '70909325', nom: 'ACOF. NESIRA GEL INTIMO 250ML 26', udPal: 1200, stock: 0,
+    fab: [{ orden: '20088061', puesto: 'LCOLONIA', ini: '28/12/2026 06:00', fin: '28/12/2026 13:40', cant: 2400 }] },
+  { code: '70908623', nom: 'ACOF. NESIRA CREMA MANOS FLOR CER. 30 ML', udPal: 5000, stock: 0 },
+  { code: '70908627', nom: 'ACOF. NESIRA CREMA MANOS FLOR TE 30 ML', udPal: 5000, stock: 0,
+    fab: [
+      { orden: '20088025', puesto: 'LENCAJAD', ini: '17/12/2026 17:42', fin: '17/12/2026 17:43', cant: 2726 },
+      { orden: '20088025', puesto: 'LENCAJAD', ini: '17/12/2026 17:43', fin: '17/12/2026 17:44', cant: 5400 },
+      { orden: '20088025', puesto: 'LENCAJAD', ini: '17/12/2026 17:44', fin: '17/12/2026 17:45', cant: 1600 },
+      { orden: '20088026', puesto: 'LENCAJAD', ini: '17/12/2026 17:45', fin: '17/12/2026 17:46', cant: 3400 },
+      { orden: '20088026', puesto: 'LENCAJAD', ini: '17/12/2026 17:46', fin: '17/12/2026 17:47', cant: 6330 },
+      { orden: '20088023', puesto: 'ENVTUBO2', ini: '11/01/2027 01:01', fin: '11/01/2027 02:27', cant: 2726 },
+      { orden: '20088023', puesto: 'ENVTUBO2', ini: '11/01/2027 02:27', fin: '11/01/2027 05:17', cant: 5400 },
+      { orden: '20088023', puesto: 'ENVTUBO2', ini: '11/01/2027 05:17', fin: '11/01/2027 06:08', cant: 1633 },
+      { orden: '20088024', puesto: 'ENVTUBO2', ini: '11/01/2027 06:08', fin: '11/01/2027 07:55', cant: 3400 },
+      { orden: '20088024', puesto: 'ENVTUBO2', ini: '11/01/2027 07:55', fin: '11/01/2027 11:14', cant: 6330 }] },
+  { code: '70908636', nom: 'ACOF NESIRA LOCION P. ATOPICA 400ML 25', udPal: 1296, stock: 9276 },
+  { code: '70908587', nom: 'ACOF. NESIRA LOCION CORP. ALOE 400 ML', udPal: 1296, stock: 4908 },
+  { code: '70905090', nom: 'ACOF. NESIRA CHAMP ANTICAIDA FORTE 400ML', udPal: 1296, stock: 0 },
+];
+MATS.forEach(m => { ['fab', 'prev', 'faltas', 'compras'].forEach(k => m[k] = m[k] || []); m.fab.forEach(o => o.finD = D(o.fin)); });
+const MAT = Object.fromEntries(MATS.map(m => [m.code, m]));
+
+/* ---------------- Destinos de traslado y clientes (EJEMPLO) ---------------- */
+const DEST_T = {
+  ES12: { pais: 'España', centro: '12', alm: '12PO' },
+  PT14: { pais: 'Portugal', centro: '14', alm: '14LI' },
+  IT16: { pais: 'Italia', centro: '16', alm: '16MI' },
+  FR18: { pais: 'Francia', centro: '18', alm: '18PA' },
+};
+const CLI = {
+  ALDI: { cod: '258541', nom: 'ALDI RETAIL-UNIPESSOAL, Lda', pais: 'Portugal', area: 'Lisboa', dir: 'ZONA INDUSTRIAL, LOTE 12' },
+  BIDA: { cod: '0000269580', nom: 'GRUPO BIDAFARMA, S.COOP.', pais: 'España', area: 'Granada', dir: 'POL. IND. JUNCARIL, PARC. 25' },
+  LIDL: { cod: '0000004120', nom: 'LIDL SUPERMERCADOS S.A.U.', pais: 'España', area: 'Sevilla', dir: 'CTRA. A-376 KM 6' },
+  KIN:  { cod: '0000007731', nom: 'KIN HEALTHCARE COSMETICS S.L.', pais: 'España', area: 'Barcelona', dir: 'C/ INDUSTRIA 50' },
+  SDAD: { cod: '0000003263', nom: 'SDAD COOP ANDALUZA DETALLISTAS', pais: 'España', area: 'Sevilla', dir: 'AV. DE LAS LONJAS SN PEDIR HORA' },
+};
+
+/* ---------------- Necesidades (EJEMPLO) ---------------- */
+// Traslado: solicitud, pos, fecha, material, UD, destino
+const RAW_T = [
+  ['1031349085', 10, '15/12/2026', '70909517', 6484, 'ES12'],
+  ['1031349090', 10, '14/12/2026', '70909556', 1480, 'ES12'],
+  ['1031349101', 10, '16/12/2026', '70902545', 11520, 'PT14'],
+  ['1031349101', 20, '16/12/2026', '70908636', 3888, 'PT14'],
+  ['1031349115', 10, '18/12/2026', '70901933', 9600, 'IT16'],
+  ['1031349115', 20, '18/12/2026', '70908587', 2592, 'IT16'],
+  ['1031349122', 10, '21/12/2026', '70908534', 7200, 'FR18'],
+  ['1031349130', 10, '22/12/2026', '70909452', 6000, 'PT14'],
+  ['1031349131', 10, '10/01/2027', '70908627', 10000, 'ES12'],
+];
+// Venta: pedido, pos, fecha de entrega, material, UD, cliente, almacén de expedición
+const RAW_V = [
+  ['10067708', 10, '23/12/2026', '70909556', 225, 'ALDI', '12PO'],
+  ['10065485', 20, '21/12/2026', '70901933', 4800, 'BIDA', '1202'],
+  ['10065485', 50, '21/12/2026', '70908534', 3600, 'BIDA', '1202'],
+  ['10065485', 60, '23/12/2026', '70908632', 2880, 'BIDA', '1202'],
+  ['10065485', 70, '23/12/2026', '70909452', 3000, 'BIDA', '1202'],
+  ['10065485', 90, '22/12/2026', '70909325', 2400, 'BIDA', '1202'],
+  ['10065485', 140, '29/12/2026', '70908623', 5000, 'BIDA', '1202'],
+  ['10065485', 170, '08/01/2027', '70908627', 5000, 'BIDA', '1202'],
+  ['10065485', 180, '30/12/2026', '70908636', 6480, 'BIDA', '1202'],
+  ['10065485', 200, '30/12/2026', '70908587', 3704, 'BIDA', '1202'],
+  ['10065485', 210, '04/01/2027', '70905090', 10000, 'BIDA', '1202'],
+  ['10067750', 10, '19/12/2026', '70908636', 2592, 'LIDL', '1202'],
+  ['10067750', 20, '19/12/2026', '70908587', 1296, 'LIDL', '1202'],
+  ['10067761', 10, '22/12/2026', '70909517', 2592, 'KIN', '1202'],
+  ['10067772', 10, '28/12/2026', '70902545', 8640, 'SDAD', '1202'],
+];
+
+const NEEDS = [];
+RAW_T.forEach(([doc, pos, f, mat, ud, dk]) => {
+  const d = DEST_T[dk];
+  NEEDS.push({ id: `T-${doc}-${pos}`, tipo: 'T', doc, pos, fecha: D(f), mat, ud, estado: 'N',
+    pais: d.pais, centro: d.centro, alm: d.alm,
+    destKey: 'T|' + dk, destLabel: `${d.pais} · ${d.centro}/${d.alm}` });
+});
+RAW_V.forEach(([doc, pos, f, mat, ud, ck, alm]) => {
+  const c = CLI[ck];
+  NEEDS.push({ id: `V-${doc}-${pos}`, tipo: 'V', doc, pos, fecha: D(f), mat, ud,
+    cliCod: c.cod, cliNom: c.nom, pais: c.pais, area: c.area, dir: c.dir, centro: '12', alm,
+    destKey: 'V|' + ck, destLabel: c.nom });
+});
+const NEED = Object.fromEntries(NEEDS.map(n => [n.id, n]));
+
+/* Disponibilidad: el stock y la fabricación planificada se reparten por
+   orden de fecha de necesidad entre TODAS las necesidades (traslado + venta). */
+function calcAvail() {
+  const byMat = {};
+  NEEDS.forEach(n => (byMat[n.mat] = byMat[n.mat] || []).push(n));
+  Object.entries(byMat).forEach(([code, list]) => {
+    const m = MAT[code];
+    list.sort((a, b) => (a.fecha - b.fecha) || (a.ud - b.ud));
+    const sup = [...m.fab].sort((a, b) => a.finD - b.finD);
+    let cum = 0;
+    list.forEach(n => {
+      cum += n.ud;
+      let disp = null, cat;
+      if (m.stock >= cum) { disp = TODAY; cat = 'ok'; }
+      else {
+        let s = m.stock;
+        for (const o of sup) { s += o.cant; if (s >= cum) { disp = o.finD; break; } }
+        cat = (disp && disp <= n.fecha) ? (m.faltas.length ? 'warn' : 'fab') : 'bad';
+      }
+      n.disp = disp; n.cat = cat;
+    });
+  });
+}
+calcAvail();
+
+/* ---------------- Camiones existentes (EJEMPLO) ---------------- */
+const blankData = () => ({ tipoCamion: 'Trailer', coste: 0, muelle: '', matRem: '', matTra: '', conductor: '', tel: '', comTrans: '', comExp: '' });
+function seedLine(tipo, doc, pos, sap, cliCod, cliNom, mat, nom, dir, ud, udTotal, pal) {
+  return { needId: null, tipo, doc, pos, entregaSap: sap, cliCod, cliNom, mat, nom, dir, ud, udTotal, pal };
+}
+const TRUCKS = [];
+function seedTruck(num, estado, tipo, f, muelle, matRem, lines, extra = {}) {
+  TRUCKS.push({ id: '20261217-' + num, estado, tipo, fecha: D(f), creado: D('17/12/2026'),
+    data: { ...blankData(), muelle, matRem, ...extra }, lines });
+}
+seedTruck(1, 'CARGADO', 'V', '16/12/2026', '751', 'NE', [seedLine('V', '10067718', 10, '20088137-10', '0000003263', 'SDAD COOP ANDALUZA DETALLISTAS', '70902545', 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', 'AV. DE LAS LONJAS SN PEDIR HORA', 19008, 19008, 34)]);
+seedTruck(2, 'CARGADO', 'V', '16/12/2026', '375', '761', [seedLine('V', '10067690', 10, '20088140-10', '0000004120', 'LIDL SUPERMERCADOS S.A.U.', '70908587', 'ACOF. NESIRA LOCION CORP. ALOE 400 ML', 'CTRA. A-376 KM 6', 12960, 12960, 10), seedLine('V', '10067690', 20, '20088140-20', '0000004120', 'LIDL SUPERMERCADOS S.A.U.', '70908636', 'ACOF NESIRA LOCION P. ATOPICA 400ML 25', 'CTRA. A-376 KM 6', 7776, 7776, 6)]);
+seedTruck(3, 'CARGADO', 'V', '16/12/2026', '752', 'KIN1', [seedLine('V', '10067695', 10, '20088142-10', '0000007731', 'KIN HEALTHCARE COSMETICS S.L.', '70909517', 'MYLABEL ACOND NUTRICION INT 400ML 26', 'C/ INDUSTRIA 50', 15552, 15552, 12)]);
+seedTruck(5, 'ANUL', 'V', '16/12/2026', '755', 'ACO', [seedLine('V', '10065480', 10, '', '0000269580', 'GRUPO BIDAFARMA, S.COOP.', '70908534', 'ACOF. NESIRA CREMA MANOS ULTRAHID. 75 ML', 'POL. IND. JUNCARIL, PARC. 25', 3600, 3600, 1)]);
+seedTruck(6, 'CARGADO', 'V', '17/12/2026', '222', 'M1', [seedLine('V', '10067701', 10, '20088150-10', '0000008810', 'SAS OIA', '70902545', 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', 'ZONE ARTISANALE 3', 5760, 5760, 10)]);
+seedTruck(12, 'CARGA', 'V', '17/12/2026', '881', 'AA', [seedLine('V', '10067712', 10, '', '0000009120', 'LIDL HRVATSKA D.O.O. K.D.', '70908587', 'ACOF. NESIRA LOCION CORP. ALOE 400 ML', 'ULICA 12', 25920, 25920, 20)]);
+seedTruck(13, 'CARGADO', 'T', '16/12/2026', '376', 'M', [seedLine('T', '1031349050', 10, '', '14', 'Portugal · 14/14LI', '70902545', 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', 'Centro 14 · Almacén 14LI', 17280, 17280, 30)]);
+seedTruck(14, 'CARGA', 'T', '17/12/2026', '377', 'CR1', [seedLine('T', '1031349061', 10, '', '12', 'España · 12/12PO', '70909556', 'LACURA CH KER HDTA INTEN+ACON 900 26', 'Centro 12 · Almacén 12PO', 1350, 1350, 30)]);
+seedTruck(17, 'CARGADO', 'V', '17/12/2026', '379', 'NO', [seedLine('V', '10065470', 10, '20088160-10', '0000269580', 'GRUPO BIDAFARMA, S.COOP.', '70901933', 'ACOFAR STICK ARNICA/HARPAGOFITO 15G', 'POL. IND. JUNCARIL, PARC. 25', 9600, 9600, 2)]);
+seedTruck(18, 'CARGADO', 'T', '17/12/2026', '378', 'JFF', [seedLine('T', '1031349072', 10, '', '16', 'Italia · 16/16MI', '70908636', 'ACOF NESIRA LOCION P. ATOPICA 400ML 25', 'Centro 16 · Almacén 16MI', 12960, 12960, 10)]);
+// Camiones aún editables (Pte. cargar) que referencian necesidades abiertas
+TRUCKS.push({ id: '20261217-19', estado: 'PTE', tipo: 'V', fecha: D('18/12/2026'), creado: TODAY, data: { ...blankData(), muelle: '380' }, lines: [] });
+TRUCKS.push({ id: '20261217-20', estado: 'PTE', tipo: 'T', fecha: D('17/12/2026'), creado: TODAY, data: { ...blankData(), muelle: '381', matRem: 'R-4471' }, lines: [] });
+TRUCK('20261217-19').lines = [snap({ needId: 'V-10065485-20', ud: 4800 }), snap({ needId: 'V-10065485-50', ud: 1800 })];
+TRUCK('20261217-20').lines = [snap({ needId: 'T-1031349101-10', ud: 11520 })];
+
+function TRUCK(id) { return TRUCKS.find(t => t.id === id); }
+function snap(l) {
+  const n = NEED[l.needId], m = MAT[n.mat];
+  return { needId: n.id, tipo: n.tipo, doc: n.doc, pos: n.pos, entregaSap: '',
+    cliCod: n.tipo === 'V' ? n.cliCod : n.centro, cliNom: n.destLabel, mat: n.mat, nom: m.nom,
+    dir: n.tipo === 'V' ? n.dir : `Centro ${n.centro} · Almacén ${n.alm}`,
+    ud: l.ud, udTotal: n.ud, pal: Math.ceil(l.ud / m.udPal) };
+}
+const truckPal = t => sum(t.lines, l => l.pal);
+const truckUd = t => sum(t.lines, l => l.ud);
+function truckLabel(lines) {
+  const u = [...new Set(lines.map(l => l.cliNom))];
+  return u.length === 1 ? u[0] : (u.length ? `Varios destinos (${u.length})` : '—');
+}
+function nextTruckId() {
+  const pref = `${TODAY.getFullYear()}${pad(TODAY.getMonth() + 1)}${pad(TODAY.getDate())}-`;
+  const mx = Math.max(0, ...TRUCKS.filter(t => t.id.startsWith(pref)).map(t => +t.id.split('-')[1]));
+  return pref + (mx + 1);
+}
+
+/* Cantidades asignadas a camiones (los anulados liberan la cantidad) */
+function assigned(needId, exclTruck = null) {
+  let s = 0;
+  TRUCKS.forEach(t => { if (t.estado === 'ANUL' || t.id === exclTruck) return; t.lines.forEach(l => { if (l.needId === needId) s += l.ud; }); });
+  return s;
+}
+const pend = n => n.ud - assigned(n.id);
+const palOf = (n, ud) => Math.ceil(ud / MAT[n.mat].udPal);
+function trucksOf(needId) {
+  return TRUCKS.filter(t => t.estado !== 'ANUL' && t.lines.some(l => l.needId === needId))
+    .map(t => ({ t, ud: sum(t.lines.filter(l => l.needId === needId), l => l.ud) }));
+}
+
+/* ---------------- Estado de la pantalla de necesidades ---------------- */
+const S = {
+  view: 'mat', tipo: 'all', desde: D('14/12/2026'), hasta: D('17/01/2027'),
+  pais: '', alm: '', dest: '', mat: '', soloDisp: false, verAsign: false,
+  sel: new Set(), open: new Set(), tab: {}, groups: {}, day: new Date(TODAY),
+};
+
+function filteredNeeds() {
+  const q = S.mat.trim().toLowerCase();
+  return NEEDS.filter(n => {
+    if (!S.verAsign && pend(n) <= 0) return false;
+    if (S.tipo !== 'all' && n.tipo !== S.tipo) return false;
+    if (n.fecha < S.desde || n.fecha > S.hasta) return false;
+    if (S.pais && n.pais !== S.pais) return false;
+    if (S.alm && n.alm !== S.alm) return false;
+    if (S.dest && n.destKey !== S.dest) return false;
+    if (S.soloDisp && !(n.cat === 'ok' || n.cat === 'fab')) return false;
+    if (q && !(n.mat.includes(q) || MAT[n.mat].nom.toLowerCase().includes(q))) return false;
+    return true;
+  }).sort((a, b) => (a.fecha - b.fecha) || a.doc.localeCompare(b.doc) || (a.pos - b.pos));
+}
+
+/* ---------------- Render: componentes ---------------- */
+const tipoChip = t => `<span class="tipo ${t}">${TIPO_TXT[t]}</span>`;
+const estBadge = e => `<span class="est ${e}">${EST_TXT[e]}</span>`;
+const dispBadge = n => `<span class="disp ${n.cat}" title="${esc(CAT_TXT[n.cat])}${n.disp ? ' · disponible ' + fd(n.disp) : ' · sin fecha de disponibilidad'}">${n.cat === 'ok' ? 'Stock' : fd(n.disp)}</span>`;
+function capBar(pal) {
+  const p = Math.min(100, pal / MAX_PAL * 100);
+  const cls = pal > MAX_PAL ? 'over' : (pal >= MAX_PAL * .85 ? 'full' : '');
+  return `<span class="cap"><span class="capbar"><i class="${cls}" style="width:${p}%"></i></span>${pal}/${MAX_PAL} pal</span>`;
+}
+function worstCat(list) { return list.reduce((w, n) => CAT_RANK[n.cat] > CAT_RANK[w] ? n.cat : w, 'ok'); }
+function catDots(list) {
+  const c = { ok: 0, fab: 0, warn: 0, bad: 0 };
+  list.forEach(n => c[n.cat]++);
+  return `<span class="dots">${['ok', 'fab', 'warn', 'bad'].filter(k => c[k]).map(k => `<i class="disp ${k}" style="min-width:0" title="${esc(CAT_TXT[k])}">${c[k]}</i>`).join('')}</span>`;
+}
+function truckChips(needId) {
+  return trucksOf(needId).map(({ t, ud }) =>
+    `<span class="tchip ${t.estado}" data-act="truck" data-id="${t.id}" title="${EST_TXT[t.estado]}${t.estado === 'PTE' ? ' · clic para editar' : ' · ver en Camiones'}">${t.id} · ${N(ud)}</span>`).join('') || '<span class="muted">—</span>';
+}
+
+/* Tabla de líneas de necesidad (común a ambas vistas) */
+function linesTable(lines, ctx) {
+  if (!lines.length) return `<div class="empty">Sin necesidades con los filtros actuales.</div>`;
+  const byMat = ctx === 'dest';
+  const head = `<tr class="grp">
+      <th rowspan="2" class="ck">Sel.</th><th rowspan="2">Tipo</th><th rowspan="2">Disp.</th>
+      <th rowspan="2">Documento</th><th rowspan="2" class="n">Pos.</th><th rowspan="2">Fecha</th>
+      ${byMat ? '<th rowspan="2">Material</th><th rowspan="2">Nombre del material</th>' : '<th colspan="4">Destino</th>'}
+      ${byMat ? '<th rowspan="2">Almacén</th>' : ''}
+      <th colspan="2">Pendiente</th><th rowspan="2">En camión</th>${byMat ? '<th rowspan="2" class="c">Detalle</th>' : ''}
+    </tr><tr>
+      ${byMat ? '' : '<th>Cliente / Destino</th><th>País</th><th>Centro</th><th>Almacén</th>'}
+      <th class="n">Unidades</th><th class="n">Palets</th>
+    </tr>`;
+  const body = lines.map(n => {
+    const p = pend(n), sel = S.sel.has(n.id);
+    return `<tr class="${sel ? 'selrow' : ''}">
+      <td class="ck"><input type="checkbox" data-need="${n.id}" ${sel ? 'checked' : ''} ${p <= 0 ? 'disabled title="Ya asignada por completo"' : ''}></td>
+      <td>${tipoChip(n.tipo)}</td><td>${dispBadge(n)}</td>
+      <td>${n.doc}</td><td class="n">${n.pos}</td>
+      <td title="${n.tipo === 'T' ? 'Fecha de solicitud' : 'Fecha de entrega'}">${fd(n.fecha)}</td>
+      ${byMat ? `<td>${n.mat}</td><td class="wrap">${esc(MAT[n.mat].nom)}</td><td>${n.alm}</td>`
+              : `<td>${n.tipo === 'V' ? `${n.cliCod} - ${esc(n.cliNom)}` : 'Traslado entre centros'}</td><td><span class="flag">${n.pais}</span></td><td>${n.centro}</td><td>${n.alm}</td>`}
+      <td class="n">${N(p)}${p !== n.ud ? `<span class="muted"> / ${N(n.ud)}</span>` : ''}</td>
+      <td class="n">${palOf(n, Math.max(p, 0))}</td>
+      <td>${truckChips(n.id)}</td>
+      ${byMat ? `<td class="c"><button class="btn sm" data-act="disp" data-mat="${n.mat}" data-need="${n.id}">Ver</button></td>` : ''}
+    </tr>`;
+  }).join('');
+  const tot = `<tfoot><tr><td colspan="${byMat ? 9 : 10}" class="n">Suma pendiente</td><td class="n">${N(sum(lines, n => Math.max(pend(n), 0)))}</td><td class="n">${sum(lines, n => palOf(n, Math.max(pend(n), 0)))}</td><td colspan="${byMat ? 2 : 1}"></td></tr></tfoot>`;
+  return `<table class="g inner"><thead>${head}</thead><tbody>${body}</tbody>${tot}</table>`;
+}
+
+/* Pestañas de información del material (sustituyen al popup "Ver detalle") */
+function matTabContent(code, tab, refNeed) {
+  const m = MAT[code];
+  if (tab === 'prev') {
+    if (!m.prev.length) return `<div class="empty">Sin previsión.</div>`;
+    return `<table class="g inner" style="width:auto"><thead><tr class="grp"><th rowspan="2">Fecha</th><th rowspan="2" class="n">Unidades</th><th rowspan="2">Versión</th><th colspan="3">Ubicación</th><th colspan="2">Stock</th></tr>
+      <tr><th>Centro</th><th>Almacén</th><th>Área planif.</th><th class="n">Actual</th><th class="n">Seguridad</th></tr></thead>
+      <tbody>${m.prev.map(p => `<tr><td>${p.f}</td><td class="n">${N(p.ud)}</td><td>${p.ver}</td><td>${p.centro}</td><td>${p.alm}</td><td>${p.area}</td><td class="n">${N(m.stock)}</td><td class="n">0</td></tr>`).join('')}</tbody>
+      <tfoot><tr><td></td><td class="n">Suma: ${N(sum(m.prev, p => p.ud))}</td><td colspan="6"></td></tr></tfoot></table>`;
+  }
+  if (tab === 'fab') {
+    if (!m.fab.length) return `<div class="empty">Sin fabricación planificada.</div>`;
+    const ref = refNeed || NEEDS.filter(n => n.mat === code).sort((a, b) => a.fecha - b.fecha)[0];
+    return `<div class="muted" style="margin-bottom:6px">Comparado con la necesidad ${ref ? `<b>${ref.doc}-${ref.pos}</b> (${TIPO_TXT[ref.tipo]}, ${fd(ref.fecha)})` : '—'}</div>
+      <table class="g inner" style="width:auto"><thead><tr><th>Orden</th><th>Puesto</th><th>Inicio previsto</th><th>Fin previsto</th><th class="n">Cantidad planificada</th><th>Respecto a la necesidad</th></tr></thead>
+      <tbody>${m.fab.map(o => { const antes = ref && o.finD <= ref.fecha; return `<tr><td>${o.orden}</td><td>${esc(o.puesto)}</td><td>${o.ini}</td><td>${o.fin}</td><td class="n">${N(o.cant)}</td><td><span class="disp ${antes ? 'fab' : 'bad'}">${antes ? 'Antes' : 'Posterior'}</span></td></tr>`; }).join('')}</tbody>
+      <tfoot><tr><td colspan="4" class="n">Suma</td><td class="n">${N(sum(m.fab, o => o.cant))}</td><td></td></tr></tfoot></table>`;
+  }
+  if (tab === 'fal') {
+    if (!m.faltas.length) return `<div class="empty">Sin faltas de fabricación.</div>`;
+    return `<table class="g inner" style="width:auto"><thead><tr><th>Componente</th><th>Descripción</th><th>Orden</th><th class="n">Cantidad faltante</th><th>Fecha necesidad</th></tr></thead>
+      <tbody>${m.faltas.map(f => `<tr><td>${f.comp}</td><td>${esc(f.nom)}</td><td>${f.orden}</td><td class="n">${N(f.cant)}</td><td>${f.f}</td></tr>`).join('')}</tbody></table>`;
+  }
+  if (tab === 'com') {
+    if (!m.compras.length) return `<div class="empty">Sin pedidos de compra.</div>`;
+    return `<table class="g inner" style="width:auto"><thead><tr><th>Pedido</th><th class="n">Pos.</th><th>Proveedor</th><th class="n">Cantidad</th><th>Fecha entrega</th></tr></thead>
+      <tbody>${m.compras.map(c => `<tr><td>${c.pedido}</td><td class="n">${c.pos}</td><td>${esc(c.prov)}</td><td class="n">${N(c.cant)}</td><td>${c.f}</td></tr>`).join('')}</tbody></table>`;
+  }
+  return '';
+}
+function matTabs(code, key, cur, withNeeds, nT, nV) {
+  const m = MAT[code];
+  const tabs = [];
+  if (withNeeds) tabs.push(['nec', `Necesidades (${nT + nV}) · <span class="tipo T">${nT} T</span> <span class="tipo V">${nV} V</span>`]);
+  tabs.push(['prev', `Previsión (${m.prev.length})`], ['fab', `Fabricación planificada (${m.fab.length})`], ['fal', `Faltas (${m.faltas.length})`], ['com', `Pedidos de compra (${m.compras.length})`]);
+  return `<div class="tabs">${tabs.map(([k, t]) => `<a class="${cur === k ? 'on' : ''}" data-act="tab" data-key="${key}" data-tab="${k}">${t}</a>`).join('')}</div>`;
+}
+
+/* ---------------- Vista "Por material" ---------------- */
+function renderByMat(needs) {
+  const by = {};
+  needs.forEach(n => (by[n.mat] = by[n.mat] || []).push(n));
+  const codes = Object.keys(by).sort((a, b) => by[a][0].fecha - by[b][0].fecha);
+  S.groups = {};
+  if (!codes.length) return `<div class="empty">Sin necesidades con los filtros actuales.</div>`;
+  const rows = codes.map(code => {
+    const list = by[code], m = MAT[code], key = 'm:' + code;
+    S.groups[key] = list.filter(n => pend(n) > 0).map(n => n.id);
+    const T = list.filter(n => n.tipo === 'T'), V = list.filter(n => n.tipo === 'V');
+    const pu = l => sum(l, n => Math.max(pend(n), 0)), pp = l => sum(l, n => palOf(n, Math.max(pend(n), 0)));
+    const first = l => l.length ? fd(l.reduce((a, n) => n.fecha < a ? n.fecha : a, l[0].fecha)) : '';
+    const open = S.open.has(key);
+    const tab = S.tab[key] || 'nec';
+    let det = '';
+    if (open) {
+      det = `<tr class="det"><td colspan="17">${matTabs(code, key, tab, true, T.length, V.length)}
+        ${tab === 'nec' ? linesTable(list, 'mat') : matTabContent(code, tab)}</td></tr>`;
+    }
+    return `<tr class="main ${open ? 'open' : ''}">
+      <td class="x" data-act="open" data-key="${key}">${open ? '⌄' : '›'}</td>
+      <td class="ck"><input type="checkbox" data-grp="${key}"></td>
+      <td>${code}</td><td class="wrap">${esc(m.nom)}</td>
+      <td class="n">${T.length || ''}</td><td class="n">${T.length ? N(pu(T)) : ''}</td><td class="n">${T.length ? pp(T) : ''}</td><td>${first(T)}</td>
+      <td class="n">${V.length || ''}</td><td class="n">${V.length ? N(pu(V)) : ''}</td><td class="n">${V.length ? pp(V) : ''}</td><td>${first(V)}</td>
+      <td class="n">${N(sum(m.prev, p => p.ud))}</td>
+      <td class="n">${N(m.stock)}</td><td class="n">${N(sum(m.fab, o => o.cant))}</td>
+      <td>${catDots(list)}</td>
+      <td class="c"><button class="btn sm" data-act="disp" data-mat="${code}">Ver detalle</button></td>
+    </tr>${det}`;
+  }).join('');
+  return `<table class="g"><thead>
+    <tr class="grp"><th rowspan="2" class="ck"></th><th rowspan="2" class="ck"></th><th rowspan="2">Material</th><th rowspan="2">Nombre del material</th>
+      <th colspan="4">${tipoChip('T')} Traslado</th><th colspan="4">${tipoChip('V')} Venta</th><th colspan="1">Demanda</th><th colspan="4">Disponibilidad</th></tr>
+    <tr><th class="n">Solicitudes</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª solicitud</th>
+      <th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª entrega</th>
+      <th class="n">UD previsión</th><th class="n">Stock</th><th class="n">Fabricación</th><th>Cobertura</th><th class="c">Detalle</th></tr>
+  </thead><tbody>${rows}</tbody></table>`;
+}
+
+/* ---------------- Vista "Por destino" ---------------- */
+function renderByDest(needs) {
+  const by = {};
+  needs.forEach(n => (by[n.destKey] = by[n.destKey] || []).push(n));
+  const keys = Object.keys(by).sort((a, b) => a[0].localeCompare(b[0]) || by[a][0].fecha - by[b][0].fecha);
+  S.groups = {};
+  if (!keys.length) return `<div class="empty">Sin necesidades con los filtros actuales.</div>`;
+  const rows = keys.map(dk => {
+    const list = by[dk], n0 = list[0], key = 'd:' + dk;
+    S.groups[key] = list.filter(n => pend(n) > 0).map(n => n.id);
+    const open = S.open.has(key);
+    const ud = sum(list, n => Math.max(pend(n), 0)), pal = sum(list, n => palOf(n, Math.max(pend(n), 0)));
+    const first = list.reduce((a, n) => n.fecha < a ? n.fecha : a, n0.fecha);
+    return `<tr class="main ${open ? 'open' : ''}">
+      <td class="x" data-act="open" data-key="${key}">${open ? '⌄' : '›'}</td>
+      <td class="ck"><input type="checkbox" data-grp="${key}"></td>
+      <td>${tipoChip(n0.tipo)}</td>
+      <td><b>${esc(n0.tipo === 'V' ? `${n0.cliCod} - ${n0.cliNom}` : n0.destLabel)}</b></td>
+      <td><span class="flag">${n0.pais}</span></td>
+      <td>${n0.tipo === 'V' ? esc(n0.area) : `Centro ${n0.centro} · ${n0.alm}`}</td>
+      <td class="n">${list.length}</td><td class="n">${new Set(list.map(n => n.mat)).size}</td>
+      <td class="n">${N(ud)}</td><td class="n">${pal}</td><td>${fd(first)}</td>
+      <td>${catDots(list)}</td>
+      <td class="n" title="Estimación a ${MAX_PAL} palets por camión">${Math.ceil(pal / MAX_PAL) || ''}</td>
+    </tr>${open ? `<tr class="det"><td colspan="13">${linesTable(list, 'dest')}</td></tr>` : ''}`;
+  }).join('');
+  return `<table class="g"><thead><tr>
+      <th class="ck"></th><th class="ck"></th><th>Tipo</th><th>Destino / Cliente</th><th>País</th><th>Área / Centro</th>
+      <th class="n">Líneas</th><th class="n">Materiales</th><th class="n">Pdte. UD</th><th class="n">Pdte. palets</th><th>1.ª fecha</th><th>Cobertura</th><th class="n">Camiones est.</th>
+    </tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderNeeds() {
+  // limpiar selección de líneas que ya no tienen pendiente
+  [...S.sel].forEach(id => { if (pend(NEED[id]) <= 0) S.sel.delete(id); });
+  const needs = filteredNeeds();
+  $('#needsWrap').innerHTML = S.view === 'mat' ? renderByMat(needs) : renderByDest(needs);
+  // checkboxes de grupo (tri-estado)
+  $$('#needsWrap input[data-grp]').forEach(cb => {
+    const ids = S.groups[cb.dataset.grp] || [];
+    const k = ids.filter(id => S.sel.has(id)).length;
+    cb.checked = ids.length > 0 && k === ids.length;
+    cb.indeterminate = k > 0 && k < ids.length;
+    cb.disabled = !ids.length;
+  });
+  renderSelBar();
+  renderDay();
+}
+
+function selSummary() {
+  const ids = [...S.sel].map(id => NEED[id]);
+  const nT = ids.filter(n => n.tipo === 'T').length, nV = ids.length - nT;
+  const pal = sum(ids, n => palOf(n, pend(n)));
+  return { ids, nT, nV, pal };
+}
+function renderSelBar() {
+  const { ids, nT, nV, pal } = selSummary();
+  $('#selInfo').innerHTML = ids.length
+    ? `Seleccionadas <b>${ids.length}</b> líneas · ${nT ? `<span class="tipo T">${nT} traslado</span> ` : ''}${nV ? `<span class="tipo V">${nV} venta</span>` : ''} · <b>${pal}</b> palets (≈ ${Math.ceil(pal / MAX_PAL)} camión/es)`
+    : 'Marca líneas de traslado y/o venta para generar camiones o añadirlas a uno existente.';
+  $('#btnGen').disabled = !ids.length;
+  $('#btnGen').innerHTML = `🚚 Generar camión${ids.length ? ` (${ids.length})` : ''}`;
+  $('#btnUnsel').disabled = !ids.length;
+  $('#btnAdd').disabled = !ids.length || (nT && nV);
+  $('#btnAdd').title = (nT && nV) ? 'La selección mezcla traslado y venta: añade cada tipo por separado' : '';
+}
+
+/* ---------------- Panel "Camiones del día" ---------------- */
+function renderDay() {
+  $('#dayDate').value = iso(S.day);
+  const list = TRUCKS.filter(t => t.fecha.getTime() === S.day.getTime()).sort((a, b) => +a.id.split('-')[1] - +b.id.split('-')[1]);
+  const act = list.filter(t => t.estado !== 'ANUL');
+  $('#dayInfo').textContent = `${list.length} camiones · ${act.filter(t => t.tipo === 'T').length} traslado · ${act.filter(t => t.tipo === 'V').length} venta · ${list.filter(t => t.estado === 'PTE').length} pendientes de cargar`;
+  if (!list.length) { $('#dayWrap').innerHTML = `<div class="empty">No hay camiones para este día. Selecciona necesidades y pulsa <b>Generar camión</b>.</div>`; return; }
+  $('#dayWrap').innerHTML = `<table class="g"><thead><tr>
+      <th>Nº camión</th><th>Estado</th><th>Tipo</th><th>Cliente / Destino</th><th class="n">Líneas</th><th class="n">Unidades</th><th>Ocupación</th><th>Tipo camión</th><th>Muelle</th><th>Matrícula remolque</th><th class="c">Acciones</th>
+    </tr></thead><tbody>${list.map(t => `<tr class="main">
+      <td><b>${t.id}</b></td><td>${estBadge(t.estado)}</td><td>${tipoChip(t.tipo)}</td>
+      <td>${esc(truckLabel(t.lines))}</td><td class="n">${t.lines.length}</td><td class="n">${N(truckUd(t))}</td>
+      <td>${capBar(truckPal(t))}</td><td>${esc(t.data.tipoCamion)}</td><td>${esc(t.data.muelle)}</td><td>${esc(t.data.matRem)}</td>
+      <td class="c">${t.estado === 'PTE'
+        ? `<button class="btn sm" data-act="edit" data-id="${t.id}">✎ Editar</button> <button class="btn sm danger" data-act="anular" data-id="${t.id}">Anular</button>`
+        : `<span class="lock">🔒 ${EST_TXT[t.estado]}</span>`}</td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+/* ---------------- Menú "Añadir a camión" ---------------- */
+function renderAddMenu() {
+  const { ids, nT } = selSummary();
+  const tipo = nT ? 'T' : 'V';
+  const dests = new Set(ids.map(n => n.destLabel));
+  const same = t => t.lines.some(l => dests.has(l.cliNom));
+  const list = TRUCKS.filter(t => t.estado === 'PTE' && t.tipo === tipo).sort((a, b) => (same(b) - same(a)) || (a.fecha - b.fecha));
+  $('#ddAdd').innerHTML = list.length
+    ? list.map(t => `<a data-act="addto" data-id="${t.id}"><b>${t.id}</b> ${tipoChip(t.tipo)} <span>${esc(truckLabel(t.lines))}</span>${same(t) ? ' <span class="tipo M">mismo destino</span>' : ''}<span class="muted" style="margin-left:auto">${fd(t.fecha)} · ${truckPal(t)}/${MAX_PAL} pal</span></a>`).join('')
+    : `<div class="none">No hay camiones de ${TIPO_TXT[tipo].toLowerCase()} pendientes de cargar.</div>`;
+}
+
+/* =======================================================================
+   EDITOR DE CAMIONES (alta y modificación) — modal
+   ======================================================================= */
+let ED = null;
+
+function propose(ids, agrup) {
+  const needs = ids.map(id => NEED[id]).filter(n => pend(n) > 0).sort((a, b) => (a.fecha - b.fecha) || (a.pos - b.pos));
+  const groups = {};
+  needs.forEach(n => { const k = agrup === 'dest' ? n.destKey : n.tipo; (groups[k] = groups[k] || []).push(n); });
+  const trucks = [];
+  Object.keys(groups).sort().forEach(k => {
+    let cur = null;
+    groups[k].forEach(n => {
+      const udPal = MAT[n.mat].udPal;
+      let left = pend(n);
+      while (left > 0) {
+        const used = cur ? sum(cur.lines, l => palOf(NEED[l.needId], l.ud)) : MAX_PAL;
+        if (!cur || used >= MAX_PAL) { cur = { tipo: n.tipo, data: blankData(), lines: [] }; trucks.push(cur); }
+        const room = MAX_PAL - sum(cur.lines, l => palOf(NEED[l.needId], l.ud));
+        const ud = Math.min(left, Math.min(room, Math.ceil(left / udPal)) * udPal);
+        cur.lines.push({ needId: n.id, ud });
+        left -= ud;
+      }
+    });
+  });
+  return trucks;
+}
+function openNew() {
+  const ids = [...S.sel].filter(id => pend(NEED[id]) > 0);
+  if (!ids.length) return toast('Selecciona al menos una línea con cantidad pendiente.');
+  ED = { mode: 'new', fecha: new Date(TODAY), agrup: 'dest', ids, trucks: propose(ids, 'dest') };
+  renderEditor();
+}
+function openEdit(id, addIds = []) {
+  const t = TRUCK(id);
+  if (!t || t.estado !== 'PTE') return toast(`El camión ${id} está ${EST_TXT[t.estado]} y ya no se puede modificar.`);
+  ED = { mode: 'edit', origId: id, fecha: new Date(t.fecha), added: 0,
+    trucks: [{ id, tipo: t.tipo, data: { ...t.data }, lines: t.lines.map(l => ({ needId: l.needId, ud: l.ud })) }] };
+  addIds.forEach(nid => {
+    const n = NEED[nid];
+    if (n.tipo !== t.tipo) return;
+    const av = pend(n); if (av <= 0) return;
+    const ex = ED.trucks[0].lines.find(l => l.needId === nid);
+    if (ex) ex.ud += av; else ED.trucks[0].lines.push({ needId: nid, ud: av });
+    ED.added++;
+  });
+  renderEditor();
+}
+function edMax(ti, needId) {
+  const n = NEED[needId];
+  let other = 0;
+  ED.trucks.forEach((t, j) => { if (j !== ti) t.lines.forEach(l => { if (l.needId === needId) other += l.ud; }); });
+  return n.ud - assigned(needId, ED.mode === 'edit' ? ED.origId : null) - other;
+}
+const edPal = t => sum(t.lines, l => palOf(NEED[l.needId], l.ud));
+const edUd = t => sum(t.lines, l => l.ud);
+
+function truckCard(t, ti) {
+  const pal = edPal(t);
+  const needs = t.lines.map(l => NEED[l.needId]);
+  const label = truckLabel(needs.map(n => ({ cliNom: n.destLabel })));
+  const sub = t.tipo === 'T'
+    ? `Centros: ${[...new Set(needs.map(n => n.centro))].join(', ')} · Almacenes destino: ${[...new Set(needs.map(n => n.alm))].join(', ')}`
+    : `Clientes: ${[...new Set(needs.map(n => n.cliCod + ' ' + n.cliNom))].join(' | ')} · Almacén expedición: ${[...new Set(needs.map(n => n.alm))].join(', ')}`;
+  const f = (k, lbl, type = 'text', cls = '') => `<label class="${cls}">${lbl}<input type="${type}" data-t="${ti}" data-f="${k}" value="${esc(t.data[k])}"></label>`;
+  return `<div class="tcard">
+    <div class="tc-head">${ED.mode === 'new' ? `Camión ${ti + 1}` : t.id} · ${tipoChip(t.tipo)} <span>Destino ${esc(label)}</span>
+      ${ED.mode === 'edit' ? estBadge('PTE') : ''} ${capBar(pal)}</div>
+    <div class="tc-sub">${esc(sub)}</div>
+    <details class="tdata" ${ED.mode === 'edit' ? 'open' : ''}><summary>Datos del transporte <span class="muted" style="font-weight:400">(${esc(t.data.tipoCamion)}${t.data.muelle ? ' · muelle ' + esc(t.data.muelle) : ''}${t.data.matRem ? ' · ' + esc(t.data.matRem) : ''})</span></summary>
+      <div class="tfields">
+        <label>Tipo de camión<select data-t="${ti}" data-f="tipoCamion">${['Trailer', 'Rígido', 'Furgoneta', 'Contenedor'].map(o => `<option ${o === t.data.tipoCamion ? 'selected' : ''}>${o}</option>`).join('')}</select></label>
+        ${f('coste', 'Coste (€)', 'number')}${f('muelle', 'Muelle')}${f('matRem', 'Matrícula remolque')}${f('matTra', 'Matrícula tractora')}${f('conductor', 'Conductor')}${f('tel', 'Teléfono')}
+        ${f('comTrans', 'Comentario transportista', 'text', 'wide')}${f('comExp', 'Comentario expediciones', 'text', 'wide')}
+      </div>
+    </details>
+    <table class="g inner"><thead><tr><th>Tipo</th><th>Material</th><th>Nombre</th><th>${t.tipo === 'T' ? 'Solicitud' : 'Pedido'}</th><th class="n">Pos.</th><th>Destino / Cliente</th><th>Fecha</th><th>Disp.</th>
+      <th class="n">Pdte. (pal)</th><th class="n">Palets en camión</th><th class="n">UD / palet</th><th class="n">Unidades</th><th></th></tr></thead>
+    <tbody>${t.lines.map((l, li) => { const n = NEED[l.needId], m = MAT[n.mat], mx = edMax(ti, l.needId); return `<tr>
+      <td>${tipoChip(n.tipo)}</td><td>${n.mat}</td><td class="wrap">${esc(m.nom)}</td><td>${n.doc}</td><td class="n">${n.pos}</td>
+      <td>${esc(n.destLabel)}</td><td>${fd(n.fecha)}</td><td>${dispBadge(n)}</td>
+      <td class="n">${palOf(n, mx)}</td>
+      <td class="n"><input class="numin" type="number" min="1" max="${palOf(n, mx)}" step="1" data-t="${ti}" data-l="${li}" data-k="pal" value="${palOf(n, l.ud)}"></td>
+      <td class="n">${N(m.udPal)}</td>
+      <td class="n"><input class="numin" type="number" min="1" max="${mx}" step="1" data-t="${ti}" data-l="${li}" data-k="ud" value="${l.ud}"></td>
+      <td class="c"><button class="rm" title="Quitar línea del camión" data-act="rmline" data-t="${ti}" data-l="${li}">✕</button></td></tr>`; }).join('')
+      || `<tr><td colspan="13" class="empty">El camión no tiene líneas. Añade líneas desde la tabla de necesidades o anúlalo.</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="9">Total del camión</td><td class="n">${pal} palets</td><td></td><td class="n">${N(edUd(t))} UD</td><td></td></tr></tfoot></table>
+    ${pal > MAX_PAL ? `<div class="m-note warn" style="padding:6px 0 0">⚠ Supera la capacidad de ${MAX_PAL} palets.</div>` : ''}
+  </div>`;
+}
+
+function renderEditor() {
+  const isNew = ED.mode === 'new';
+  const nL = sum(ED.trucks, t => t.lines.length);
+  const all = ED.trucks.flatMap(t => t.lines.map(l => NEED[l.needId]));
+  const nT = new Set(all.filter(n => n.tipo === 'T').map(n => n.id)).size, nV = new Set(all.filter(n => n.tipo === 'V').map(n => n.id)).size;
+  const pal = sum(ED.trucks, edPal), ud = sum(ED.trucks, edUd);
+  $('#modal').className = 'modal';
+  $('#modal').innerHTML = `
+    <div class="m-head"><h2>${isNew ? `Generar camiones · ${nT + nV} posiciones` : `Editar camión ${ED.origId}`}
+      ${nT ? `<span class="tipo T">${nT} traslado</span>` : ''} ${nV ? `<span class="tipo V">${nV} venta</span>` : ''}</h2>
+      <button class="m-close" data-act="close">×</button></div>
+    <div class="m-tools">
+      <label class="fgrp"><span>Fecha del camión</span><input type="date" id="edFecha" value="${iso(ED.fecha)}"></label>
+      ${isNew ? `<label class="fgrp"><span>Agrupación</span><select id="edAgrup">
+          <option value="dest" ${ED.agrup === 'dest' ? 'selected' : ''}>Un camión por destino / cliente</option>
+          <option value="tipo" ${ED.agrup === 'tipo' ? 'selected' : ''}>Un camión por tipo (multidestino)</option></select></label>` : ''}
+    </div>
+    <div class="m-note">${isNew ? 'Por defecto, hoy. Traslado y venta siempre van en camiones distintos; si se superan los ' + MAX_PAL + ' palets la propuesta se divide en varios camiones. ' : ''}Al cambiar palets se recalculan las unidades; al cambiar unidades se redondean los palets hacia arriba.${!isNew && ED.added ? ` <b>Se han añadido ${ED.added} línea(s) de la selección.</b>` : ''}</div>
+    <div class="m-body">${ED.trucks.map(truckCard).join('') || '<div class="empty">Sin líneas.</div>'}</div>
+    <div class="m-foot">
+      <span><b>${ED.trucks.length}</b> camión/es · <b>${nL}</b> líneas · <b>${pal}</b> palets · <b>${N(ud)}</b> UD</span>
+      <div class="grow"></div>
+      ${!isNew ? `<button class="btn danger" data-act="anularEd">Anular camión</button>` : ''}
+      <button class="btn" data-act="close">Cancelar</button>
+      <button class="btn pri" data-act="save" ${ED.trucks.length ? '' : 'disabled'}>${isNew ? `Generar ${ED.trucks.length} camión/es` : 'Guardar cambios'}</button>
+    </div>`;
+  $('#modalBg').classList.add('on');
+}
+
+function saveEditor() {
+  const empty = ED.trucks.find(t => !t.lines.length);
+  if (empty) return toast('Hay un camión sin líneas: añade líneas o anúlalo.');
+  const over = ED.trucks.filter(t => edPal(t) > MAX_PAL);
+  if (over.length && !confirm(`${over.length} camión/es superan los ${MAX_PAL} palets. ¿Guardar igualmente?`)) return;
+  let msg;
+  if (ED.mode === 'new') {
+    const ids = [];
+    ED.trucks.forEach(t => {
+      const id = nextTruckId(); ids.push(id);
+      TRUCKS.push({ id, estado: 'PTE', tipo: t.tipo, fecha: new Date(ED.fecha), creado: new Date(TODAY), data: { ...t.data }, lines: t.lines.map(snap) });
+    });
+    ED.ids.forEach(id => S.sel.delete(id));
+    msg = `Generado/s ${ids.length} camión/es (${ids.join(', ')}) para el ${fd(ED.fecha)} en estado <b>Pte. cargar</b>. <a data-nav="cam">Ver en Camiones →</a>`;
+  } else {
+    const tr = TRUCK(ED.origId), t = ED.trucks[0];
+    tr.fecha = new Date(ED.fecha); tr.data = { ...t.data }; tr.lines = t.lines.map(snap);
+    t.lines.forEach(l => S.sel.delete(l.needId));
+    msg = `Camión ${tr.id} actualizado.`;
+  }
+  S.day = new Date(ED.fecha);
+  closeModal();
+  renderAll();
+  toast(msg, 6000);
+}
+function anularTruck(id) {
+  const t = TRUCK(id);
+  if (!t || t.estado !== 'PTE') return;
+  if (!confirm(`¿Anular el camión ${id}? Sus líneas vuelven a quedar pendientes.`)) return;
+  t.estado = 'ANUL';
+  closeModal(); renderAll();
+  toast(`Camión ${id} anulado. Las cantidades vuelven a estar pendientes.`);
+}
+function closeModal() { $('#modalBg').classList.remove('on'); ED = null; }
+
+/* Popup de disponibilidad de un material (desde la vista Por destino / botón Ver detalle) */
+let POP = null;
+function openDisp(code, needId) {
+  POP = { code, needId, tab: 'fab' };
+  renderDisp();
+}
+function renderDisp() {
+  const m = MAT[POP.code], ref = POP.needId ? NEED[POP.needId] : null;
+  $('#modal').className = 'modal small';
+  $('#modal').innerHTML = `<div class="m-head"><h2>Disponibilidad de ${m.code} - ${esc(m.nom)}</h2><button class="m-close" data-act="close">×</button></div>
+    <div class="m-note">Stock actual <b>${N(m.stock)}</b> · Fabricación planificada <b>${N(sum(m.fab, o => o.cant))}</b> · ${N(m.udPal)} UD/palet${ref ? ` · Necesidad <b>${ref.doc}-${ref.pos}</b> ${tipoChip(ref.tipo)} ${fd(ref.fecha)} ${dispBadge(ref)}` : ''}</div>
+    <div class="m-body">${matTabs(POP.code, 'pop', POP.tab, false)}${matTabContent(POP.code, POP.tab, ref)}</div>
+    <div class="m-foot"><div class="grow"></div><button class="btn" data-act="close">Cerrar</button></div>`;
+  $('#modalBg').classList.add('on');
+}
+
+/* =======================================================================
+   PANTALLA 2 · CAMIONES (solo consulta)
+   ======================================================================= */
+const C = { desde: D('16/12/2026'), hasta: D('18/12/2026'), tipo: 'all', estado: '', q: '', open: new Set(), selId: null };
+
+function camTrucks(withEstado = true) {
+  const q = C.q.trim().toLowerCase();
+  return TRUCKS.filter(t => {
+    if (t.fecha < C.desde || t.fecha > C.hasta) return false;
+    if (C.tipo !== 'all' && t.tipo !== C.tipo) return false;
+    if (withEstado && C.estado && t.estado !== C.estado) return false;
+    if (q) {
+      const hay = [t.id, truckLabel(t.lines), t.data.matRem, t.data.muelle, t.data.tipoCamion, EST_TXT[t.estado], ...t.lines.flatMap(l => [l.doc, l.mat, l.nom])].join(' ').toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }).sort((a, b) => +a.id.split('-')[1] - +b.id.split('-')[1]);
+}
+function renderCam() {
+  $('#cDesde').value = iso(C.desde); $('#cHasta').value = iso(C.hasta);
+  const list = camTrucks();
+  const rows = list.map(t => {
+    const open = C.open.has(t.id), sel = C.selId === t.id;
+    return `<tr class="main ${sel ? 'selt' : ''}" data-row="${t.id}">
+      <td class="x" data-act="camopen" data-id="${t.id}">${open ? '⌄' : '›'}</td>
+      <td>${estBadge(t.estado)}</td><td>${t.id}</td><td>${tipoChip(t.tipo)}</td>
+      <td>${esc(truckLabel(t.lines))}</td><td>${esc(t.data.tipoCamion)}</td><td class="n">${N(+t.data.coste || 0)}</td>
+      <td>${fd(t.fecha)}</td><td>${fd(t.fecha)}</td><td class="n">${esc(t.data.muelle)}</td><td>${esc(t.data.matRem)}</td>
+      <td class="n">${truckPal(t)}</td><td class="n">${t.lines.length}</td>
+    </tr>${open ? `<tr class="det"><td colspan="13">
+      <table class="g inner"><thead><tr><th class="n">Línea</th><th>Tipo</th><th>${t.tipo === 'T' ? 'Solicitud' : 'Pedido SAP'}</th><th>Entrega SAP</th><th>${t.tipo === 'T' ? 'Centro' : 'Código cliente'}</th><th>${t.tipo === 'T' ? 'Destino' : 'Nombre cliente'}</th><th>Material</th><th>Dirección de envío</th><th class="n">Unidades</th><th class="n">Palets</th></tr></thead>
+      <tbody>${t.lines.map((l, i) => `<tr><td class="n">${i + 1}</td><td>${tipoChip(l.tipo)}</td><td>${l.doc}-${l.pos}</td><td>${l.entregaSap || '<span class="muted">—</span>'}</td><td>${l.cliCod}</td><td>${esc(l.cliNom)}</td><td class="wrap">${l.mat} - ${esc(l.nom)}</td><td class="wrap">${esc(l.dir)}</td><td class="n">${N(l.ud)} de ${N(l.udTotal)}</td><td class="n">${l.pal}</td></tr>`).join('')}</tbody></table>
+      ${t.data.comTrans || t.data.comExp ? `<div class="muted" style="margin-top:6px">${t.data.comTrans ? 'Transportista: ' + esc(t.data.comTrans) + ' ' : ''}${t.data.comExp ? '· Expediciones: ' + esc(t.data.comExp) : ''}</div>` : ''}
+    </td></tr>` : ''}`;
+  }).join('');
+  $('#camWrap').innerHTML = `<table class="g"><thead><tr><th class="ck"></th><th>Estado</th><th>Nº camión</th><th>Tipo</th><th>Cliente / Destino</th><th>Tipo camión</th><th class="n">Coste</th><th>Fecha carga</th><th>Fecha descarga</th><th class="n">Muelle</th><th>Matrícula remolque</th><th class="n">Palets</th><th class="n">Líneas</th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="13" class="empty">Sin camiones para los filtros indicados.</td></tr>`}</tbody></table>`;
+  const base = camTrucks(false);
+  const cnt = k => base.filter(t => t.estado === k).length;
+  $('#camLegend').innerHTML = `<b>Estados</b>` + ['PTE', 'CARGA', 'CARGADO', 'ALB', 'ANUL'].map(k =>
+      `<span class="it ${C.estado === k ? 'on' : ''}" data-act="camest" data-v="${k}" title="Filtrar por estado"><span class="sw" style="background:var(--st-${k})"></span>${EST_TXT[k]} <b>${cnt(k)}</b></span>`).join('') +
+    `<span class="grow"></span><span class="muted">${C.estado ? `<a style="cursor:pointer;text-decoration:underline" data-act="camest" data-v="">quitar filtro</a> · ` : ''}${list.length} camiones</span>`;
+  const st = C.selId && TRUCK(C.selId);
+  $('#cEdit').disabled = !(st && st.estado === 'PTE');
+  $('#cAdvance').disabled = !(st && EST_NEXT[st.estado]);
+}
+
+/* =======================================================================
+   Navegación, filtros y eventos
+   ======================================================================= */
+function go(scr) {
+  $$('.topnav nav a').forEach(a => a.classList.toggle('on', a.dataset.nav === scr));
+  $('#scr-nec').classList.toggle('on', scr === 'nec');
+  $('#scr-cam').classList.toggle('on', scr === 'cam');
+  if (scr === 'cam') renderCam(); else renderNeeds();
+  window.scrollTo(0, 0);
+}
+function renderAll() { renderNeeds(); renderCam(); }
+
+function fillSelect(sel, opts, cur) {
+  sel.innerHTML = `<option value="">Todos</option>` + opts.map(([v, t]) => `<option value="${esc(v)}" ${v === cur ? 'selected' : ''}>${esc(t)}</option>`).join('');
+}
+function initFilters() {
+  $('#fDesde').value = iso(S.desde); $('#fHasta').value = iso(S.hasta);
+  fillSelect($('#fPais'), [...new Set(NEEDS.map(n => n.pais))].sort().map(p => [p, p]), S.pais);
+  fillSelect($('#fAlm'), [...new Set(NEEDS.map(n => n.alm))].sort().map(a => [a, a]), S.alm);
+  const dests = [...new Map(NEEDS.map(n => [n.destKey, `${TIPO_TXT[n.tipo]} · ${n.destLabel}`])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  fillSelect($('#fDest'), dests, S.dest);
+  $('#fMat').value = S.mat; $('#fDisp').checked = S.soloDisp; $('#fAsign').checked = S.verAsign;
+  $$('#fTipo button').forEach(b => b.classList.toggle('on', b.dataset.v === S.tipo));
+  $$('#fView button').forEach(b => b.classList.toggle('on', b.dataset.v === S.view));
+}
+
+let toastT;
+function toast(html, ms = 3500) {
+  const t = $('#toast'); t.innerHTML = html; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms);
+}
+
+// Navegación
+document.addEventListener('click', e => {
+  const nav = e.target.closest('[data-nav]');
+  if (nav) { go(nav.dataset.nav); $('#toast').classList.remove('on'); }
+  if (!e.target.closest('.dd')) $('#ddAdd').classList.remove('on');
+});
+
+// Filtros de necesidades
+$('#fDesde').addEventListener('change', e => { if (e.target.value) { S.desde = fromIso(e.target.value); renderNeeds(); } });
+$('#fHasta').addEventListener('change', e => { if (e.target.value) { S.hasta = fromIso(e.target.value); renderNeeds(); } });
+$('#fPais').addEventListener('change', e => { S.pais = e.target.value; renderNeeds(); });
+$('#fAlm').addEventListener('change', e => { S.alm = e.target.value; renderNeeds(); });
+$('#fDest').addEventListener('change', e => { S.dest = e.target.value; renderNeeds(); });
+$('#fMat').addEventListener('input', e => { S.mat = e.target.value; renderNeeds(); });
+$('#fDisp').addEventListener('change', e => { S.soloDisp = e.target.checked; renderNeeds(); });
+$('#fAsign').addEventListener('change', e => { S.verAsign = e.target.checked; renderNeeds(); });
+$('#fTipo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tipo = b.dataset.v; initFilters(); renderNeeds(); });
+$('#fView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; S.open.clear(); initFilters(); renderNeeds(); });
+$('#btnRefresh').addEventListener('click', () => { renderNeeds(); toast('Necesidades actualizadas.'); });
+$('#btnClear').addEventListener('click', () => {
+  Object.assign(S, { tipo: 'all', desde: D('14/12/2026'), hasta: D('17/01/2027'), pais: '', alm: '', dest: '', mat: '', soloDisp: false, verAsign: false });
+  initFilters(); renderNeeds();
+});
+$('#btnGen').addEventListener('click', openNew);
+$('#btnUnsel').addEventListener('click', () => { S.sel.clear(); renderNeeds(); });
+$('#btnAdd').addEventListener('click', e => { e.stopPropagation(); renderAddMenu(); $('#ddAdd').classList.toggle('on'); });
+$('#ddAdd').addEventListener('click', e => {
+  const a = e.target.closest('[data-act="addto"]'); if (!a) return;
+  $('#ddAdd').classList.remove('on');
+  openEdit(a.dataset.id, [...S.sel]);
+});
+$('#dayDate').addEventListener('change', e => { if (e.target.value) { S.day = fromIso(e.target.value); renderDay(); } });
+
+// Tabla de necesidades
+$('#needsWrap').addEventListener('change', e => {
+  const cb = e.target;
+  if (cb.dataset.need) { cb.checked ? S.sel.add(cb.dataset.need) : S.sel.delete(cb.dataset.need); renderNeeds(); }
+  else if (cb.dataset.grp) { (S.groups[cb.dataset.grp] || []).forEach(id => cb.checked ? S.sel.add(id) : S.sel.delete(id)); renderNeeds(); }
+});
+$('#needsWrap').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'open') { const k = a.dataset.key; S.open.has(k) ? S.open.delete(k) : S.open.add(k); renderNeeds(); }
+  else if (act === 'tab') { S.tab[a.dataset.key] = a.dataset.tab; renderNeeds(); }
+  else if (act === 'disp') openDisp(a.dataset.mat, a.dataset.need);
+  else if (act === 'truck') {
+    const t = TRUCK(a.dataset.id);
+    if (t.estado === 'PTE') openEdit(t.id);
+    else { C.selId = t.id; C.open.add(t.id); C.desde = new Date(Math.min(C.desde, t.fecha)); C.hasta = new Date(Math.max(C.hasta, t.fecha)); go('cam'); }
+  }
+});
+$('#dayWrap').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'edit') openEdit(a.dataset.id);
+  if (a.dataset.act === 'anular') anularTruck(a.dataset.id);
+});
+
+// Modal (editor y popup de disponibilidad)
+$('#modalBg').addEventListener('click', e => {
+  if (e.target === $('#modalBg')) { closeModal(); POP = null; return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'close') { closeModal(); POP = null; }
+  else if (act === 'tab' && POP) { POP.tab = a.dataset.tab; renderDisp(); }
+  else if (act === 'save') saveEditor();
+  else if (act === 'anularEd') anularTruck(ED.origId);
+  else if (act === 'rmline') {
+    const t = ED.trucks[+a.dataset.t]; t.lines.splice(+a.dataset.l, 1);
+    if (ED.mode === 'new' && !t.lines.length) ED.trucks.splice(+a.dataset.t, 1);
+    renderEditor();
+  }
+});
+$('#modalBg').addEventListener('change', e => {
+  if (!ED) return;
+  const el = e.target;
+  if (el.id === 'edFecha') { if (el.value) ED.fecha = fromIso(el.value); return; }
+  if (el.id === 'edAgrup') { ED.agrup = el.value; ED.trucks = propose(ED.ids, ED.agrup); renderEditor(); return; }
+  const ti = +el.dataset.t;
+  if (el.dataset.f) { ED.trucks[ti].data[el.dataset.f] = el.value; return; }
+  if (el.dataset.k) {
+    const l = ED.trucks[ti].lines[+el.dataset.l], n = NEED[l.needId], udPal = MAT[n.mat].udPal, mx = edMax(ti, l.needId);
+    let v = Math.max(1, Math.floor(+el.value || 1));
+    l.ud = el.dataset.k === 'pal' ? Math.min(v * udPal, mx) : Math.min(v, mx);
+    renderEditor();
+  }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modalBg').classList.contains('on')) { closeModal(); POP = null; } });
+
+// Pantalla de camiones
+$('#cDesde').addEventListener('change', e => { if (e.target.value) { C.desde = fromIso(e.target.value); renderCam(); } });
+$('#cHasta').addEventListener('change', e => { if (e.target.value) { C.hasta = fromIso(e.target.value); renderCam(); } });
+$('#cTipo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; C.tipo = b.dataset.v; $$('#cTipo button').forEach(x => x.classList.toggle('on', x === b)); renderCam(); });
+$('#cSearch').addEventListener('input', e => { C.q = e.target.value; renderCam(); });
+$('#cRefresh').addEventListener('click', () => { renderCam(); toast('Camiones actualizados.'); });
+$('#camWrap').addEventListener('click', e => {
+  const x = e.target.closest('[data-act="camopen"]');
+  if (x) { const id = x.dataset.id; C.open.has(id) ? C.open.delete(id) : C.open.add(id); renderCam(); return; }
+  const r = e.target.closest('tr[data-row]');
+  if (r) { C.selId = C.selId === r.dataset.row ? null : r.dataset.row; renderCam(); }
+});
+$('#camWrap').addEventListener('dblclick', e => {
+  const r = e.target.closest('tr[data-row]'); if (!r) return;
+  const t = TRUCK(r.dataset.row);
+  if (t.estado === 'PTE') { S.day = new Date(t.fecha); go('nec'); openEdit(t.id); }
+});
+$('#camLegend').addEventListener('click', e => { const a = e.target.closest('[data-act="camest"]'); if (!a) return; C.estado = C.estado === a.dataset.v ? '' : a.dataset.v; renderCam(); });
+$('#cEdit').addEventListener('click', () => { const t = TRUCK(C.selId); if (t && t.estado === 'PTE') { S.day = new Date(t.fecha); go('nec'); openEdit(t.id); } });
+$('#cAdvance').addEventListener('click', () => {
+  const t = TRUCK(C.selId); if (!t || !EST_NEXT[t.estado]) return;
+  t.estado = EST_NEXT[t.estado];
+  if (t.estado === 'ALB') t.lines.forEach((l, i) => { if (t.tipo === 'V' && !l.entregaSap) l.entregaSap = `2008${8200 + i}-${l.pos}`; });
+  renderCam();
+  toast(`Camión ${t.id} → ${EST_TXT[t.estado]}${t.estado !== 'PTE' ? ' · ya no se puede editar desde Necesidades' : ''}.`);
+});
+
+/* ---------------- Inicio ---------------- */
+initFilters();
+renderAll();
+</script>
+</body>
+</html>

@@ -4,6 +4,8 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 
 - `gantt-tiempo-cambio.html` — Gantt de tiempos de cambio por línea.
 - `OUTPUT_PANTALLA_VENTAS.html` — Pantalla de ventas con la propuesta de carga de camiones.
+- `NECESIDADES_ENVIO_UNIFICADA.html` — Propuesta GPP: necesidades de traslado y de venta en una sola
+  pantalla, desde la que se generan y editan los camiones, más la pantalla de Camiones de solo consulta.
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
@@ -64,3 +66,51 @@ totales de volumen/peso se muestran una sola vez por camión.
 
 Para conectar con datos reales basta sustituir `MATERIALS` / `genDemanda()` por los datos reales y,
 si procede, `runAlgo()` por la llamada al algoritmo real.
+
+## `NECESIDADES_ENVIO_UNIFICADA.html` — Necesidades de envío unificadas + Camiones (propuesta GPP)
+
+Prototipo navegable con dos pantallas enlazadas (pestañas superiores). Datos de **ejemplo**; el
+estado vive en memoria (al recargar se reinicia).
+
+### 1 · Necesidades de envío (Traslado + Venta)
+
+Une la pantalla de *necesidades de camiones de traslado*, el popup *Ver detalle* de necesidades de
+envío y el alta de camiones normales (*Nuevo* en la pantalla de camiones).
+
+- **Filtros:** fecha (solicitud / entrega), **Tipo** (Todos / Traslado / Venta), país, almacén,
+  destino / cliente, material, *Solo con disponibilidad* e *Incluir ya asignadas a camión*.
+- **Dos vistas:**
+  - **Por material:** una fila por material con columnas separadas de *Traslado* (solicitudes, UD,
+    palets, 1.ª solicitud) y *Venta* (pedidos, UD, palets, 1.ª entrega), previsión, stock,
+    fabricación y cobertura. Al desplegar: pestañas *Necesidades* (líneas de traslado y de venta
+    juntas, con chip de tipo), *Previsión*, *Fabricación planificada*, *Faltas* y *Pedidos de compra*
+    (lo que antes estaba en el popup *Ver detalle*).
+  - **Por destino:** una fila por cliente (venta) o país · centro/almacén (traslado), con nº de
+    líneas, palets pendientes y camiones estimados (33 palets/camión). Sustituye a la búsqueda por
+    cliente del alta de camiones.
+- **Disponibilidad por línea** con el mismo código de colores que hoy (stock verificado / fecha
+  disponible ≤ fecha / con faltas / fecha disponible > fecha). El stock y la fabricación se reparten
+  por fecha entre **todas** las necesidades, de traslado y de venta.
+- **Selección** de líneas (o de un material/destino completo) → **Generar camión**: modal con la
+  fecha del camión, agrupación (*un camión por destino/cliente* o *un camión por tipo*), división
+  automática si se superan 33 palets, datos del transporte (tipo de camión, coste, muelle,
+  matrículas, conductor, teléfono, comentarios) y edición de palets ↔ unidades por línea.
+  Traslado y venta siempre van en camiones distintos.
+- **Añadir a camión ▾:** añade la selección a un camión *Pte. cargar* del mismo tipo (primero los
+  del mismo destino).
+- **Camiones del día:** lista de los camiones de la fecha elegida. Solo los *Pte. cargar* se pueden
+  **editar** (líneas, cantidades, fecha y datos del transporte) o **anular** (las cantidades vuelven
+  a quedar pendientes). La columna *En camión* de cada línea enlaza con su camión.
+
+### 2 · Camiones (solo consulta)
+
+- Sin *Nuevo / Editar / Borrar*: solo se visualizan los camiones y su **estado**
+  (Pte. cargar, En carga, Cargado, Albaranado, Anulado), con columna **Tipo** (Traslado / Venta),
+  filtros de fechas y tipo, buscador y leyenda de estados clicable (filtra por estado).
+- Al desplegar un camión se ven sus líneas (pedido/solicitud, entrega SAP, cliente/destino,
+  material, dirección, *unidades x de y*, palets).
+- **Editar en Necesidades** (o doble clic) lleva a la pantalla 1 con el editor abierto, solo si el
+  camión está *Pte. cargar*. **Avanzar estado (demo)** simula el avance que haría el almacén.
+
+Para conectar con datos reales basta sustituir `MATS`, `RAW_T`, `RAW_V` y los camiones de ejemplo
+por las consultas correspondientes, y `saveEditor()` / `anularTruck()` por las llamadas al backend.
