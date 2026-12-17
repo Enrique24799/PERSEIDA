@@ -4,6 +4,7 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 
 - `gantt-tiempo-cambio.html` — Gantt de tiempos de cambio por línea.
 - `OUTPUT_PANTALLA_VENTAS.html` — Pantalla de ventas con la propuesta de carga de camiones.
+- `GESTION_DE_ENVASADOS.html` — Control de Producción + Necesidades de Reproceso.
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
@@ -64,3 +65,24 @@ totales de volumen/peso se muestran una sola vez por camión.
 
 Para conectar con datos reales basta sustituir `MATERIALS` / `genDemanda()` por los datos reales y,
 si procede, `runAlgo()` por la llamada al algoritmo real.
+
+## `GESTION_DE_ENVASADOS.html` — Necesidades de Reproceso
+
+Muestra los materiales con stock bloqueado a los que les falta alguna operación de la orden
+(etiquetado, estuchado…) y permite crear su **orden de reproceso**.
+
+- **Jerarquía:** nivel 1 *material* (puesto de trabajo, estrategia, 1ª planificación, planificado,
+  stock bloqueado) → nivel 2 *lote* (cada lote se bloquea con sus propios motivos) → nivel 3
+  *motivo de bloqueo* → nivel 4 *matrícula / ubicación*.
+- **Una orden = un lote.** Se marcan los motivos de un único lote y se eligen las operaciones y
+  componentes de la hoja de ruta.
+- **Encadenar tras una orden de fabricación.** La orden de reproceso (orden nueva) se planifica por
+  defecto **a continuación de una orden de fabricación del mismo material**, en su misma línea
+  (sin cambio de formato), empezando cuando ésta termina. Se elige en el pop-up de operaciones
+  (*Encadenar*) o desde el desglose **Planificado** con *♻ Reprocesar a continuación*. También
+  puede dejarse *sin encadenar* (sin fecha, en el puesto del material).
+- La orden aparece en *Control de Producción* justo detrás de la orden elegida y en el desglose
+  *Planificado* del material; los motivos incluidos quedan marcados con su nº de orden y no se
+  pueden volver a seleccionar. Desde *Control de Producción* la orden solo se **libera**.
+- La duración del reproceso es una **estimación de ejemplo** (`CADENCIA_REP_UD_H`); con datos reales
+  vendría de los tiempos de la hoja de ruta. No se desplazan las órdenes posteriores de la línea.
