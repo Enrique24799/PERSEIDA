@@ -74,7 +74,8 @@ otra pantalla de necesidades.
 
 - **Cinta como GPP:** fechas, *Stock Crítico*, *Agrupar*, *Ocultar Pedidos ya Planificados*, filtro de
   puesto + *Todos*, y *Detalle / Crear Fabricación / Crear Fabricación Futura* (estos son demo).
-- **Nuevo — Tipo de Necesidad:** *Todas · MTS · MTO · ♻ Reproceso* (con contadores) y
+- **Nuevo — Tipo de Necesidad:** *Todas · Producto Terminado · ♻ Reproceso* (con contadores;
+  **Producto Terminado** marcado por defecto; MTS / MTO se filtran por la columna *Estrategia*) y
   *Solo motivos reprocesables*.
 - **Nuevo — Crear Orden Reproceso** en Operaciones.
 - **Rejilla:** columnas de GPP + columnas nuevas (marcadas con ★): *Tipo Necesidad*, *Planificado*,

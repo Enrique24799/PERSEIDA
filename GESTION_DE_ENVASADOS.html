@@ -614,9 +614,8 @@
         <div class="rbody">
           <div class="tipogrp">
             <div class="seg" id="necSeg">
-              <button data-tipo="todas" class="on">Todas<span class="cnt"></span></button>
-              <button data-tipo="MTS">MTS<span class="cnt"></span></button>
-              <button data-tipo="MTO">MTO<span class="cnt"></span></button>
+              <button data-tipo="todas">Todas<span class="cnt"></span></button>
+              <button data-tipo="PT" class="on" title="Necesidades de producto terminado (MTS y MTO; se filtran por la columna Estrategia)">Producto Terminado<span class="cnt"></span></button>
               <button data-tipo="REP" class="rep">♻ Reproceso<span class="cnt"></span></button>
             </div>
             <label class="toggle" title="Oculta motivos que no se resuelven con una operación de envasado (cuarentenas, KO calidad, robo, recuento…)">
@@ -1578,7 +1577,7 @@ const DEMANDA_GPP = [
 /* estado de la pantalla */
 let necExpPrev = new Set();    // previsiones MTS desplegadas "i:k"
 let necDSel    = new Set();    // necesidades MTS/MTO seleccionadas "i:k"
-let necTipo    = 'todas';      // todas | MTS | MTO | REP
+let necTipo    = 'PT';         // todas | PT (producto terminado: MTS + MTO) | REP
 let necSoloRep = true;         // solo motivos reprocesables
 let necPuesto  = '';           // filtro de puesto ('' = Todos)
 let necColF    = {};           // filtros por columna
@@ -1630,7 +1629,7 @@ function necFilas(ignorarTipo){
       if (lotesVis(e).length) out.push({ tipo: 'REP', e, i });   // reproceso, detrás de su demanda
     });
   return out.filter(f => {
-    if (!ignorarTipo && necTipo !== 'todas' && f.tipo !== necTipo) return false;
+    if (!ignorarTipo && necTipo !== 'todas' && (necTipo === 'REP') !== (f.tipo === 'REP')) return false;
     const c = necCampos(f);
     if (necPuesto && c.puesto !== necPuesto) return false;
     for (const k in necColF) if (!String(c[k] ?? '').toLowerCase().includes(necColF[k])) return false;
@@ -1834,8 +1833,8 @@ function necRender(){
 
   // contadores por tipo en el selector
   const todas = necFilas(true);
-  const cnt = { todas: todas.length, MTS: 0, MTO: 0, REP: 0 };
-  todas.forEach(f => cnt[f.tipo]++);
+  const cnt = { todas: todas.length, PT: 0, REP: 0 };
+  todas.forEach(f => cnt[f.tipo === 'REP' ? 'REP' : 'PT']++);
   document.querySelectorAll('#necSeg button').forEach(b => {
     b.classList.toggle('on', b.dataset.tipo === necTipo);
     b.querySelector('.cnt').textContent = `(${cnt[b.dataset.tipo]})`;
