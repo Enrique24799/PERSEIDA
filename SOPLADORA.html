@@ -478,7 +478,7 @@
   #viewNecesidades.ap-sop .soloEnv { display: none !important; }
   #viewNecesidades:not(.ap-sop) .soloSop { display: none !important; }
   .seg button.sop.on { background: #138a72; }
-  .seg.big button { padding: 7px 12px; font-size: 12px; }
+  .seg.big button { padding: 7px 12px; font-size: 12px; white-space: nowrap; }
   .aprovgrp { display: flex; flex-direction: column; gap: 6px; font-size: 12px; padding-top: 2px; }
   .aprovgrp .lbl { color: #41546a; }
   table.sopgrid thead th.nuevo::after { content: " ★"; font-size: 10px; color: #c0392b; }
@@ -639,6 +639,19 @@
   <div class="view" id="viewNecesidades" hidden>
     <div class="ribbon-tabrow"><span class="rtab">Menu</span></div>
     <div class="ribbon">
+      <!-- Apartado: cada uno con sus propias columnas -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="tipogrp">
+            <div class="seg big" id="necApart">
+              <button data-ap="env"  title="Necesidades de envasado: producto terminado (MTS / MTO) y reproceso">📦 Envasado</button>
+              <button data-ap="sop" class="sop on" title="Necesidades de los componentes que fabrica la sopladora (botellas)">🫙 Sopladora<span class="cnt"></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="rtitle">Apartado</div>
+      </div>
+
       <div class="rgroup">
         <div class="rbody">
           <div class="searchopts">
@@ -1062,6 +1075,7 @@ function necRender(){
   tb.querySelectorAll('.expbtn[data-sexp]').forEach(sp => sp.addEventListener('click', () => {
     const i = +sp.dataset.sexp; if (sopExp.has(i)) sopExp.delete(i); else sopExp.add(i); necRender();
   }));
+  $('#necApart [data-ap="sop"] .cnt').textContent = ` (${SOPMAT.map(calc).filter(c => c.neta || c.rotSin || c.rotCon).length})`;
   $('#necCount').textContent =
     `Componentes: ${filas.length}  ·  Con necesidad neta: ${filas.filter(f => f.c.neta).length}` +
     `  ·  Rotura sin entradas: ${filas.filter(f => f.c.rotSin).length}  ·  Rotura con entradas: ${filas.filter(f => f.c.rotCon).length}` +
@@ -1139,11 +1153,16 @@ function cambiarVista(v){
 }
 document.querySelectorAll('.doctab .tab').forEach(t => t.addEventListener('click', () => cambiarVista(t.dataset.view)));
 
+/* Apartado: Envasado está en GESTION_DE_ENVASADOS.html (misma pantalla de Necesidades en GPP) */
+$('#necApart [data-ap="env"]').addEventListener('click', () => { location.href = 'GESTION_DE_ENVASADOS.html#necesidades'; });
+$('#necApart [data-ap="sop"]').addEventListener('click', () => necRender());
+
 /* ---------- Init ---------- */
 buildFilterRow();
 sopBuildFilterRow();
 render();
 necRender();
+if (location.hash === '#necesidades') cambiarVista('necesidades');
 toast('Sopladora cargada');
 </script>
 </body>

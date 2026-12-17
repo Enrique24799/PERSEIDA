@@ -25,6 +25,8 @@ Boceto en `SOPLADORA.html` (Control de Producción del puesto SOPLADORA + Necesi
 
 - Fichero propio `SOPLADORA.html`: Control de Producción **solo con el puesto SOPLADORA** (misma cinta) y
   la pestaña **Necesidades Sopladora** con sus propias columnas.
+- En la pantalla de Necesidades, selector **Apartado: Envasado / Sopladora** (en el prototipo enlaza
+  `GESTION_DE_ENVASADOS.html` y `SOPLADORA.html`).
 - Sin tipo de aprovisionamiento, sin *Solicitar Compra* y sin stock proyectado.
 - **Dos fechas de rotura**, contra el stock de seguridad: **sin entradas** (stock, stock de seguridad y
   reservas de órdenes) y **con entradas** (además, órdenes de soplado lanzadas y pedidos de compra).

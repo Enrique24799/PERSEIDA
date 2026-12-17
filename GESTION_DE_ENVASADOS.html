@@ -473,6 +473,9 @@
   .retr { font-family: "Segoe UI", sans-serif; font-size: 10px; font-weight: 700; color: #a5281c; background: #fbe6e6;
           border-radius: 8px; padding: 0 5px; margin-left: 4px; }
   .ncomp { font-size: 10.5px; color: #7d8a99; font-weight: 400; margin-left: 4px; }
+  /* Apartado (Envasado / Sopladora) */
+  .seg.big button { padding: 7px 12px; font-size: 12px; white-space: nowrap; }
+  .seg button.sop.on { background: #138a72; }
 </style>
 </head>
 <body>
@@ -612,6 +615,19 @@
 
     <div class="ribbon-tabrow"><span class="rtab">Menu</span></div>
     <div class="ribbon">
+      <!-- Apartado: cada uno con sus propias columnas -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="tipogrp">
+            <div class="seg big" id="necApart">
+              <button data-ap="env" class="on" title="Necesidades de envasado: producto terminado (MTS / MTO) y reproceso">📦 Envasado</button>
+              <button data-ap="sop" class="sop" title="Necesidades de los componentes que fabrica la sopladora (botellas)">🫙 Sopladora<span class="cnt"></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="rtitle">Apartado</div>
+      </div>
+
       <!-- Opciones de búsqueda (como GPP) -->
       <div class="rgroup">
         <div class="rbody">
@@ -1979,6 +1995,10 @@ function cambiarVista(v){
 document.querySelectorAll('.doctab .tab').forEach(t =>
   t.addEventListener('click', () => cambiarVista(t.dataset.view)));
 
+/* Apartado: Sopladora está en SOPLADORA.html (misma pantalla de Necesidades en GPP) */
+$('#necApart [data-ap="sop"]').addEventListener('click', () => { location.href = 'SOPLADORA.html#necesidades'; });
+$('#necApart [data-ap="env"]').addEventListener('click', () => necRender());
+
 /* ---------- Init ---------- */
 buildFilterRow();
 render();
@@ -1986,6 +2006,7 @@ render();
 necBuildFilterRow();
 necExpMat = new Set(NECMAT.map((e, i) => String(i)));
 necRender();
+if (location.hash === '#necesidades') cambiarVista('necesidades');
 toast('Gestión de Envasados cargada');
 </script>
 </body>

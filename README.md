@@ -123,7 +123,9 @@ botón nuevo **Liberar Orden de Soplado** (*Orden creada → Orden liberada*). C
 *Ord.Fab.Sap* = orden de soplado, *Mat.Fabricacion* = preforma, *Stock Granel* = stock de la preforma y
 *Fecha Rotura* = rotura sin entradas de la botella (en rojo si es anterior al fin de la orden).
 
-**Pestaña Necesidades Sopladora** — fechas *Inicio / Final*, *Stock Crítico* (solo botellas con
+**Pestaña Necesidades Sopladora** — selector **Apartado** (*📦 Envasado · 🫙 Sopladora*), como en la pantalla
+de Necesidades de GPP: *Envasado* abre las Necesidades de `GESTION_DE_ENVASADOS.html`, que tiene el mismo
+selector para volver aquí. Además: fechas *Inicio / Final*, *Stock Crítico* (solo botellas con
 necesidad neta o rotura), búsqueda, *Detalle* y **Crear Orden Soplado**. Una fila por botella:
 
 - Material, Descripción, Puesto, Grupo Planif, Stock Libre, Stock Seguridad.
