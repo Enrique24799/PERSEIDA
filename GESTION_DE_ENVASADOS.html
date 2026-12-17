@@ -473,6 +473,42 @@
   .retr { font-family: "Segoe UI", sans-serif; font-size: 10px; font-weight: 700; color: #a5281c; background: #fbe6e6;
           border-radius: 8px; padding: 0 5px; margin-left: 4px; }
   .ncomp { font-size: 10.5px; color: #7d8a99; font-weight: 400; margin-left: 4px; }
+
+  /* ===================== Necesidades · apartado SOPLADORA ===================== */
+  #viewNecesidades.ap-sop .soloEnv { display: none !important; }
+  #viewNecesidades:not(.ap-sop) .soloSop { display: none !important; }
+  .seg button.sop.on { background: #138a72; }
+  .seg.big button { padding: 7px 12px; font-size: 12px; }
+  .aprovgrp { display: flex; flex-direction: column; gap: 6px; font-size: 12px; padding-top: 2px; }
+  .aprovgrp .lbl { color: #41546a; }
+  table.sopgrid thead th.nuevo::after { content: " ★"; font-size: 10px; color: #c0392b; }
+  table.sopgrid thead th.dem  { background: linear-gradient(180deg, #dbe8fb, #c3d7f5); color: #173a6b; }
+  table.sopgrid thead th.cob  { background: linear-gradient(180deg, #d9ead8, #bcdcb9); color: #17431a; }
+  table.sopgrid thead th.neta { background: linear-gradient(180deg, #f6d3cf, #ecb3ac); color: #6b1414; }
+  table.sopgrid td.codigo { font-weight: 700; }
+  table.sopgrid td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.sopgrid td.neta { font-weight: 700; color: #a5281c; background: #fdf1ef; }
+  table.sopgrid td.neta.ok { color: #1e7a44; background: #f1faf4; }
+  table.sopgrid td.rot { font-weight: 700; color: #a5281c; }
+  table.sopgrid td.rot.ok { color: #1e7a44; font-weight: 500; }
+  .aprov { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .aprov.a-FC { background: #e6f5f1; color: #11705d; }
+  .aprov.a-F  { background: #e7f0fd; color: #1f5fc0; }
+  .aprov.a-C  { background: #fdf0dc; color: #9a5b00; }
+  .detpanel.sop { flex-wrap: wrap; gap: 10px 12px; }
+  .detbox .dcap { font-size: 11px; font-weight: 700; color: #41546a; margin: 0 0 3px 2px; }
+  .detbox .dcap .cnt { font-weight: 400; color: #8494a6; }
+  table.det td.vacio { color: #9aa8b8; font-style: italic; }
+  table.det td.late { color: #a5281c; font-weight: 700; }
+  table.det tr.neg td { background: #fdf1ef; }
+  table.det tr.neg td.n:last-child { color: #a5281c; font-weight: 700; }
+  table.det tr.ini td { background: #f4f7fb; font-weight: 600; }
+  table.det td.mov-in { color: #1e7a44; }
+  table.det td.mov-out { color: #a5281c; }
+  .modal.sopm { width: 820px; }
+  .modal .mhead.green { background: linear-gradient(180deg, #1f9e8a, #138a72); }
+  table.dsg input.sopq { width: 96px; text-align: right; font-size: 12px; padding: 3px 5px; border: 1px solid #b9c6d6; border-radius: 3px; }
+  table.dsg td.err { color: #a5281c; font-size: 11px; }
 </style>
 </head>
 <body>
@@ -612,6 +648,19 @@
 
     <div class="ribbon-tabrow"><span class="rtab">Menu</span></div>
     <div class="ribbon">
+      <!-- NUEVO: apartado (cada uno con sus propias columnas) -->
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="tipogrp">
+            <div class="seg big" id="necApart">
+              <button data-ap="env" class="on" title="Necesidades de envasado: producto terminado (MTS / MTO) y reproceso">📦 Envasado</button>
+              <button data-ap="sop" class="sop" title="Necesidades de los componentes que fabrica la sopladora (botellas)">🫙 Sopladora<span class="cnt"></span></button>
+            </div>
+          </div>
+        </div>
+        <div class="rtitle">Apartado</div>
+      </div>
+
       <!-- Opciones de búsqueda (como GPP) -->
       <div class="rgroup">
         <div class="rbody">
@@ -621,7 +670,7 @@
               <label>Fecha Final : <input type="date" id="necFin" value="2027-01-31"></label>
             </div>
             <div class="toggles">
-              <label class="toggle"><input type="checkbox" data-necdemo="Stock Crítico"><span class="switch"></span> Stock Crítico</label>
+              <label class="toggle"><input type="checkbox" id="necCritico" data-necdemo="Stock Crítico"><span class="switch"></span> Stock Crítico</label>
               <label class="toggle"><input type="checkbox" data-necdemo="Agrupar"><span class="switch"></span> Agrupar</label>
               <label class="toggle"><input type="checkbox" data-necdemo="Ocultar Pedidos ya Planificados"><span class="switch"></span> Ocultar Pedidos ya Planificados</label>
             </div>
@@ -632,7 +681,7 @@
       </div>
 
       <!-- Filtros (como GPP): puesto + Todos -->
-      <div class="rgroup">
+      <div class="rgroup soloEnv">
         <div class="rbody">
           <div class="filtros">
             <select id="necPuesto" title="Puesto de trabajo"></select>
@@ -643,7 +692,7 @@
       </div>
 
       <!-- NUEVO: tipo de necesidad -->
-      <div class="rgroup">
+      <div class="rgroup soloEnv">
         <div class="rbody">
           <div class="tipogrp">
             <div class="seg" id="necSeg">
@@ -657,12 +706,37 @@
       </div>
 
       <!-- Operaciones (como GPP) + Crear Orden Reproceso -->
-      <div class="rgroup" style="border-right:none">
+      <div class="rgroup soloEnv" style="border-right:none">
         <div class="rbody">
           <button class="rbtn" data-necop="Detalle"><span class="ic">🗂</span><span class="lb">Detalle</span></button>
           <button class="rbtn" data-necop="Crear Fabricación"><span class="ic">🏭</span><span class="lb">Crear Fabricación</span></button>
           <button class="rbtn" data-necop="Crear Fabricación Futura"><span class="ic">📅</span><span class="lb">Crear Fabricación Futura</span></button>
           <button class="rbtn" data-necop="rep" id="necCrear"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Crear Orden Reproceso</span></button>
+        </div>
+        <div class="rtitle">Operaciones</div>
+      </div>
+
+      <!-- SOPLADORA: filtro de aprovisionamiento -->
+      <div class="rgroup soloSop">
+        <div class="rbody">
+          <div class="aprovgrp">
+            <span class="lbl">Aprovisionamiento</span>
+            <div class="seg" id="sopAprov">
+              <button data-aprov="" class="on">Todos</button>
+              <button data-aprov="F" title="Materiales que se pueden fabricar en la sopladora">Fabricar</button>
+              <button data-aprov="C" title="Materiales que se pueden comprar">Comprar</button>
+            </div>
+          </div>
+        </div>
+        <div class="rtitle">Filtros</div>
+      </div>
+
+      <!-- SOPLADORA: operaciones -->
+      <div class="rgroup soloSop" style="border-right:none">
+        <div class="rbody">
+          <button class="rbtn" id="sopDetalle"><span class="ic">🗂</span><span class="lb">Detalle</span></button>
+          <button class="rbtn" id="sopCrear"><span class="ic" style="color:#138a72">🫙</span><span class="lb">Crear Orden Soplado</span></button>
+          <button class="rbtn" id="sopCompra"><span class="ic">🛒</span><span class="lb">Solicitar Compra</span></button>
         </div>
         <div class="rtitle">Operaciones</div>
       </div>
@@ -678,12 +752,12 @@
     </div>
     <div class="groupbar">
       Drag a column header here to group by that column
-      <span class="legend"><span class="star">★</span> columna nueva respecto a GPP</span>
+      <span class="legend"><span class="star">★</span> <span class="soloEnv">columna nueva respecto a GPP</span><span class="soloSop">apartado nuevo: columnas propias de la sopladora</span></span>
     </div>
 
     <!-- Rejilla de necesidades -->
     <div class="gridwrap">
-      <table class="grid nec-grid nec2">
+      <table class="grid nec-grid nec2 soloEnv">
         <thead>
           <tr>
             <th class="exp"></th>
@@ -710,6 +784,33 @@
           <tr class="filterrow" id="necFilterRow"></tr>
         </thead>
         <tbody id="necBody"></tbody>
+      </table>
+
+      <!-- Apartado SOPLADORA: una fila por componente soplado (botella) -->
+      <table class="grid nec-grid sopgrid soloSop">
+        <thead>
+          <tr>
+            <th class="exp"></th>
+            <th class="chk">#</th>
+            <th>Material</th>
+            <th>Descripción</th>
+            <th class="nuevo">Aprovisionamiento</th>
+            <th>Puesto</th>
+            <th>Grupo Planif</th>
+            <th>Stock Libre</th>
+            <th>Stock Seguridad</th>
+            <th class="dem" title="Previsión del componente con fecha dentro del rango">Previsión</th>
+            <th class="dem nuevo" title="Necesidad de las órdenes lanzadas que consumen el componente, con fecha de inicio dentro del rango">Nec. Órdenes Lanzadas</th>
+            <th class="dem nuevo">Fecha 1ª Necesidad</th>
+            <th class="cob nuevo" title="Cantidad pendiente de los pedidos de compra abiertos con entrega hasta la fecha final">Compras Pendientes</th>
+            <th class="cob nuevo">Fecha 1ª Entrega</th>
+            <th class="cob nuevo">Soplado Planificado</th>
+            <th class="neta nuevo" title="máx(Previsión; Nec. órdenes) + Stock seguridad − Stock libre − Compras − Soplado">Necesidad Neta</th>
+            <th class="neta nuevo" title="Primera fecha en que el stock proyectado queda por debajo de 0">Fecha Rotura</th>
+          </tr>
+          <tr class="filterrow" id="sopFilterRow"></tr>
+        </thead>
+        <tbody id="sopBody"></tbody>
       </table>
     </div>
 
@@ -761,6 +862,30 @@
     </div>
     <div class="mfoot">
       <button id="ordOk">Cerrar</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== Modal: crear órdenes de soplado ===================== -->
+<div class="overlay" id="sopOverlay">
+  <div class="modal wide sopm">
+    <div class="mhead green">
+      <span>🫙</span>
+      <span>Crear Órdenes de Soplado</span>
+      <span class="x" id="sopClose">✕</span>
+    </div>
+    <div class="mhint">Una orden por material. La cantidad propuesta es la <b>necesidad neta</b> y se puede cambiar.
+      La orden se planifica <b>al final de la sopladora</b>; la duración sale de su velocidad
+      (<span id="sopVel"></span> ud/h en el boceto).</div>
+    <div class="mbody">
+      <table class="dsg">
+        <thead><tr><th>Material</th><th>Descripción</th><th class="n">Nec. Neta</th><th class="n">Cantidad</th><th>Puesto</th><th>Inicio</th><th>Fin</th></tr></thead>
+        <tbody id="sopMBody"></tbody>
+      </table>
+    </div>
+    <div class="mfoot">
+      <button id="sopCancel">Cerrar</button>
+      <button class="primary" id="sopOk">Crear órdenes</button>
     </div>
   </div>
 </div>
@@ -1819,6 +1944,7 @@ function detalleReproceso(e, i){
 const vac = n => '<td></td>'.repeat(n);
 const NEC_NCOL = 20;
 function necRender(){
+  if (necAp === 'sop') return sopRender();
   const tb = $('#necBody');
   const filas = necFilas();
   let html = '';
@@ -1954,8 +2080,10 @@ document.querySelectorAll('[data-necop]').forEach(b => b.addEventListener('click
   }
   necToast(`${op} · ${necDSel.size} necesidad(es) (demo)`);
 }));
-document.querySelectorAll('[data-necdemo]').forEach(el => el.addEventListener('click', () =>
-  necToast(`${el.dataset.necdemo} (demo)`)));
+document.querySelectorAll('[data-necdemo]').forEach(el => el.addEventListener('click', () => {
+  if (necAp === 'sop' && el.id === 'necCritico') return;        // en Sopladora filtra de verdad
+  necToast(`${el.dataset.necdemo} (demo)`);
+}));
 document.querySelectorAll('#necSeg button').forEach(b => b.addEventListener('click', () => {
   necTipo = b.dataset.tipo; necRender();
 }));
@@ -1967,7 +2095,291 @@ $('#necTodos').addEventListener('change', e => {
 });
 $('#necSearch').addEventListener('input', e => { necBusqueda = e.target.value.trim().toLowerCase(); necRender(); });
 ['#necIni', '#necFin'].forEach(s => $(s).addEventListener('change', necRender));
-$('#necRefresh').addEventListener('click', () => { necDSel.clear(); necSel.clear(); necRender(); necToast('Necesidades refrescadas'); });
+$('#necRefresh').addEventListener('click', () => { necDSel.clear(); necSel.clear(); if (typeof sopSel !== 'undefined') sopSel.clear(); necRender(); necToast('Necesidades refrescadas'); });
+
+
+/* =====================================================================
+   NECESIDADES · APARTADO SOPLADORA
+   La sopladora fabrica botellas que son COMPONENTES de otros materiales.
+   Boceto suponiendo que los componentes van por PREVISIÓN. Por cada botella:
+   previsión, órdenes lanzadas que la consumen (fecha de inicio = fecha de
+   necesidad), pedidos de compra abiertos y órdenes de soplado. Datos de ejemplo.
+   ===================================================================== */
+let necAp = 'env';                 // apartado: env (envasado) | sop (sopladora)
+const HOY_SOP = new Date(2026, 11, 17, 8, 0);   // «hoy» del boceto
+const SOPLADORA = 'SOPLADORA 1';
+const VEL_SOPLADORA = 4000;        // botellas / hora (ejemplo)
+const PROVEEDORES = ['ENVASES IBÉRICOS S.A.', 'PLÁSTICOS DEL LEVANTE S.L.', 'SOPLADOS DEL NORTE S.L.', 'PACKAGING MEDITERRÁNEO S.A.'];
+let sopSeq = 30000500;             // nº de orden de soplado (ejemplo)
+let sopSel = new Set(), sopExp = new Set(), sopColF = {}, sopAprov = '';
+
+const nfS = n => (n < 0 ? '-' : '') + String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const dF  = d => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+const dFH = d => `${dF(d)} ${d.getHours()}:${pad2(d.getMinutes())}`;
+const diasDesdeHoy = (n, h = 6) => { const d = new Date(HOY_SOP); d.setDate(d.getDate() + n); d.setHours(h, (n * 37) % 60, 0, 0); return d; };
+
+/* Botellas y los productos que las consumen (1 botella por unidad envasada) */
+const SOP_BASE = [
+  { mat:'01902410', nom:'BOTELLA PET 400ML BLANCA 24/410',     aprov:'FC', grupo:'S01', stock:18500, seg:10000,
+    usos:[['70910188','MAY SHOWER GEL COCO 400ML','L1'], ['70910187','MAY SHOWER GEL FRUTOS ROJOS 400ML','L1']] },
+  { mat:'01903500', nom:'BOTELLA PE 500ML BLANCA 28/410',      aprov:'FC', grupo:'S01', stock:42000, seg:15000,
+    usos:[['70910107','MYLABEL CHAMPU CABELLO SENS 500ML','L7'], ['70910106','MYLABEL CHAMPU ANTICA CAB NORM 500ML 26','L7'], ['70910108','LETI LECHE CORPORAL 500ML','L18']] },
+  { mat:'01901200', nom:'BOTE PET 200ML TRANSPARENTE 20/410',  aprov:'FC', grupo:'S02', stock:61000, seg:20000,
+    usos:[['70908885','CROWE QUITAESMALTE ACETONA PURA 200ML','L3'], ['70908886','CROWE QUITAESMALTE ACETONA 200ML','L3'], ['70907881','BRAVO QUITAESMALTE CON ACETONA 200ML','L3']] },
+  { mat:'01901230', nom:'BOTE BLANCO SPRAY 250 24/410',        aprov:'F',  grupo:'S02', stock:9000,  seg:8000,
+    usos:[['70909534','CROWE GEL LIMPIADOR 250ML FACIAL 26','L6']] },
+  { mat:'01901250', nom:'BOTELLA PET 250ML OVAL 24/410',       aprov:'FC', grupo:'S02', stock:26500, seg:10000,
+    usos:[['70910089','CIEN AFTERSUN INTEN/ALOE 250 CH/DK 27','L2'], ['70910179','KOREA CREMA CORPORAL OLIVA 250ML','ENVTARR1']] },
+  { mat:'01901300', nom:'BOTELLA PET 300ML ÁMBAR 24/410',      aprov:'C',  grupo:'S03', stock:14200, seg:6000,
+    usos:[['70908701','IMAQE GEL Y CHAMPU BALANCE 300ML','L5']] },
+  { mat:'01904400', nom:'BOTELLA PE 400ML LOCIÓN 24/415',      aprov:'FC', grupo:'S03', stock:3100,  seg:8000,
+    usos:[['70907026','BELLE LOC CORP PSENSIB ATOPICA 400ML','L4'], ['70905824','BELLE LOCION CORPOR REPARAD UREA 400ML','L4'], ['70907028','BELLE LOCION CORP NUTRITI PSECA 400ML','L4']] },
+  { mat:'01902150', nom:'BOTELLA PET 150ML CILÍNDRICA 20/410', aprov:'F',  grupo:'S03', stock:52000, seg:5000,
+    usos:[['70908108','COSMIA DESMAQUILLA OJOS WATERPROOF 150ML','L8']] },
+];
+
+/* genera previsión, órdenes lanzadas, compras y soplado de ejemplo (deterministas) */
+const SOPMAT = (function generarSoplado(){
+  let seed = 20261217;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  let ord = 20085100, ped = 4500071200;
+  return SOP_BASE.map((b, ix) => {
+    const m = { ...b, puesto: b.aprov === 'C' ? '' : SOPLADORA, prevision: [], ordenes: [], compras: [], soplado: [] };
+    // previsión mensual (diciembre y enero), como el detalle Forecast de GPP
+    const base = 15000 + Math.round(rnd() * 30) * 1000;
+    m.prevision.push({ fecha: new Date(2026, 11, 1), cant: base });
+    m.prevision.push({ fecha: new Date(2027, 0, 1), cant: Math.round(base * (0.8 + rnd() * 0.5) / 1000) * 1000 });
+    // órdenes de envasado lanzadas que consumen la botella
+    const n = 2 + Math.floor(rnd() * 4);
+    for (let k = 0; k < n; k++){
+      const u = b.usos[k % b.usos.length];
+      const dia = -4 + Math.floor(rnd() * 40);
+      m.ordenes.push({ orden: String(ord += 1 + Math.floor(rnd() * 40)), mat: u[0], nom: u[1], linea: u[2],
+        estado: dia < 0 ? 'En marcha' : 'Lanzada', ini: diasDesdeHoy(dia, 6 + Math.floor(rnd() * 14)),
+        cant: (3 + Math.floor(rnd() * 20)) * 1000 });
+    }
+    m.ordenes.sort((a, c) => a.ini - c.ini);
+    // pedidos de compra abiertos (los de «solo fabricar» no tienen)
+    if (b.aprov !== 'F'){
+      const nc = 1 + Math.floor(rnd() * 3);
+      for (let k = 0; k < nc; k++){
+        const pedida = (10 + Math.floor(rnd() * 30)) * 1000;
+        const dia = (ix === 0 && k === 0) ? -3 : 2 + Math.floor(rnd() * 45);   // uno retrasado de ejemplo
+        m.compras.push({ pedido: String(ped += 1 + Math.floor(rnd() * 25)), pos: String((k + 1) * 10),
+          prov: PROVEEDORES[(ix + k) % PROVEEDORES.length], pedida,
+          pend: k === 0 && rnd() > .5 ? pedida - 4000 : pedida, fecha: diasDesdeHoy(dia, 0) });
+      }
+      m.compras.sort((a, c) => a.fecha - c.fecha);
+    }
+    // alguna orden de soplado ya planificada
+    if (b.aprov !== 'C' && rnd() > .45){
+      const cant = (8 + Math.floor(rnd() * 20)) * 1000;
+      const ini = diasDesdeHoy(3 + ix * 2, 6);
+      m.soplado.push({ orden: String(sopSeq += 1), puesto: SOPLADORA, ini, fin: new Date(ini.getTime() + cant / VEL_SOPLADORA * 3600000),
+        cant, estado: 'Planificada' });
+    }
+    return m;
+  });
+})();
+
+/* rango de fechas de la cinta (compartido con Envasado) */
+function sopRango(){
+  const ini = new Date(($('#necIni').value || '2026-12-01') + 'T00:00');
+  const fin = new Date(($('#necFin').value || '2027-01-31') + 'T23:59:59');
+  return { ini, fin };
+}
+/* todo lo calculado de un material para el rango */
+function sopCalc(m){
+  const { ini, fin } = sopRango();
+  const dentro = d => d >= ini && d <= fin;
+  const prev    = m.prevision.filter(p => dentro(p.fecha));
+  const ordenes = m.ordenes.filter(o => dentro(o.ini));
+  const compras = m.compras.filter(c => c.fecha <= fin);              // las retrasadas siguen pendientes
+  const soplado = m.soplado.filter(o => o.fin <= fin && o.fin >= ini);
+  const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+  const cPrev = sum(prev, 'cant'), cOrd = sum(ordenes, 'cant'), cComp = sum(compras, 'pend'), cSop = sum(soplado, 'cant');
+  const demanda = Math.max(cPrev, cOrd);                  // por previsión: las órdenes consumen la previsión
+  const neta = Math.max(0, demanda + m.seg - m.stock - cComp - cSop);
+  // stock proyectado: órdenes (salida en su fecha de inicio), compras y soplado (entrada)
+  const movs = [
+    ...ordenes.map(o => ({ fecha: o.ini, tipo: 'out', mov: 'Necesidad orden ' + o.linea, doc: o.orden, cant: -o.cant })),
+    ...compras.map(c => ({ fecha: c.fecha < HOY_SOP ? HOY_SOP : c.fecha, tipo: 'in', mov: 'Entrada compra' + (c.fecha < HOY_SOP ? ' (retrasada)' : ''), doc: c.pedido + '/' + c.pos, cant: c.pend })),
+    ...soplado.map(o => ({ fecha: o.fin, tipo: 'in', mov: 'Entrada soplado', doc: o.orden, cant: o.cant })),
+  ].sort((a, b) => a.fecha - b.fecha || b.cant - a.cant);
+  let st = m.stock, rotura = null;
+  movs.forEach(x => { st += x.cant; x.stock = st; if (st < 0 && !rotura) rotura = x.fecha; });
+  return { prev, ordenes, compras, soplado, cPrev, cOrd, cComp, cSop, neta, movs, rotura,
+           fecha1Nec: ordenes[0] && ordenes[0].ini, fecha1Ent: compras[0] && compras[0].fecha };
+}
+
+const APROV_LBL = { FC: 'Fabricar / Comprar', F: 'Fabricar', C: 'Comprar' };
+const SOP_FCOLS = [null, null, 'mat', 'nom', 'aprov', 'puesto', 'grupo', null, null, null, null, null, null, null, null, null, null];
+const SOP_NCOL = SOP_FCOLS.length;
+function sopBuildFilterRow(){
+  const fr = $('#sopFilterRow');
+  fr.innerHTML = SOP_FCOLS.map(k => `<th>${k ? `<input type="text" data-sf="${k}">` : ''}</th>`).join('');
+  fr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    const v = e.target.value.trim().toLowerCase();
+    if (v) sopColF[e.target.dataset.sf] = v; else delete sopColF[e.target.dataset.sf];
+    sopRender();
+  }));
+}
+function sopFilas(){
+  return SOPMAT.map((m, i) => ({ m, i, c: sopCalc(m) })).filter(({ m, c }) => {
+    if (sopAprov && !m.aprov.includes(sopAprov)) return false;
+    if ($('#necCritico').checked && !c.rotura && !c.neta) return false;
+    const campos = { mat: m.mat, nom: m.nom, aprov: APROV_LBL[m.aprov], puesto: m.puesto, grupo: m.grupo };
+    for (const k in sopColF) if (!String(campos[k]).toLowerCase().includes(sopColF[k])) return false;
+    if (necBusqueda){
+      const blob = [...Object.values(campos), ...m.ordenes.map(o => `${o.orden} ${o.mat} ${o.nom}`),
+                    ...m.compras.map(x => `${x.pedido} ${x.prov}`)].join(' ').toLowerCase();
+      if (!blob.includes(necBusqueda)) return false;
+    }
+    return true;
+  });
+}
+
+/* detalle al desplegar: previsión · órdenes lanzadas · compras · soplado · stock proyectado */
+function sopDetalle(m, c){
+  const caja = (titulo, n, cab, filas, vacio) => `<div class="detbox">
+      <div class="dcap">${titulo} <span class="cnt">(${n})</span></div>
+      <table class="det"><thead><tr>${cab.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${filas || `<tr><td class="vacio" colspan="${cab.length}">${vacio}</td></tr>`}</tbody></table></div>`;
+  const prev = c.prev.map(p => `<tr><td class="wide">${m.mat} - ${m.nom}</td><td class="n">${nfS(p.cant)}</td><td>${dF(p.fecha)}</td><td>12</td><td>12</td></tr>`).join('');
+  const ords = c.ordenes.map(o => `<tr><td class="mono">${o.orden}</td><td class="mono">${o.mat}</td><td>${o.nom}</td>
+      <td class="center">${o.linea}</td><td>${o.estado}</td><td><b>${dFH(o.ini)}</b></td><td class="n">${nfS(o.cant)}</td></tr>`).join('');
+  const comp = c.compras.map(x => { const tarde = x.fecha < HOY_SOP;
+    return `<tr><td class="mono">${x.pedido}</td><td class="mono">${x.pos}</td><td>${x.prov}</td><td class="n">${nfS(x.pedida)}</td>
+      <td class="n"><b>${nfS(x.pend)}</b></td><td class="${tarde ? 'late' : ''}">${dF(x.fecha)}${tarde ? ' · retrasado' : ''}</td></tr>`; }).join('');
+  const sop = c.soplado.map(o => `<tr><td class="mono">${o.orden}</td><td>${o.puesto}</td><td>${dFH(o.ini)}</td><td>${dFH(o.fin)}</td>
+      <td class="n">${nfS(o.cant)}</td><td>${o.estado}</td></tr>`).join('');
+  const proy = `<tr class="ini"><td>${dF(HOY_SOP)}</td><td>Stock libre actual</td><td></td><td class="n"></td><td class="n">${nfS(m.stock)}</td></tr>` +
+    c.movs.map(x => `<tr class="${x.stock < 0 ? 'neg' : ''}"><td>${dF(x.fecha)}</td><td class="mov-${x.tipo}">${x.mov}</td><td class="mono">${x.doc}</td>
+      <td class="n mov-${x.tipo}">${x.cant > 0 ? '+' : ''}${nfS(x.cant)}</td><td class="n">${nfS(x.stock)}</td></tr>`).join('');
+  return `<div class="detpanel sop">
+    ${caja('Previsión', c.prev.length, ['Material', 'Forecast', 'Fecha Forecast', 'Centro', 'Area Planificación'], prev, 'Sin previsión en el rango')}
+    ${caja('Órdenes lanzadas que generan necesidad', c.ordenes.length, ['Orden Env.', 'Material', 'Descripción', 'Línea', 'Estado', 'Fecha Inicio (necesidad)', 'Cant. Necesaria'], ords, 'Sin órdenes en el rango')}
+    ${caja('Pedidos de compra abiertos', c.compras.length, ['Pedido Compra', 'Pos.', 'Proveedor', 'Cant. Pedida', 'Cant. Pendiente', 'Fecha Entrega'], comp, m.aprov === 'F' ? 'Material solo de fabricación' : 'Sin pedidos abiertos')}
+    ${caja('Órdenes de soplado', c.soplado.length, ['Orden', 'Puesto', 'Inicio', 'Fin', 'Cantidad', 'Estado'], sop, m.aprov === 'C' ? 'Material solo de compra' : 'Sin órdenes de soplado')}
+    ${caja('Stock proyectado', c.movs.length, ['Fecha', 'Movimiento', 'Documento', 'Cantidad', 'Stock'], proy, '')}
+  </div>`;
+}
+
+function sopRender(){
+  const tb = $('#sopBody');
+  const filas = sopFilas();
+  let html = '';
+  filas.forEach(({ m, i, c }) => {
+    const sel = sopSel.has(i), exp = sopExp.has(i);
+    const fd = d => d ? dF(d) : '';
+    html += `<tr class="dmrow ${sel ? 'rsel' : ''}">
+      <td class="exp"><span class="expbtn" data-sexp="${i}">${exp ? '▼' : '▶'}</span></td>
+      <td class="chk"><input type="checkbox" data-ssel="${i}" ${sel ? 'checked' : ''}></td>
+      <td class="mono codigo">${m.mat}</td>
+      <td class="matdesc">${m.nom}</td>
+      <td><span class="aprov a-${m.aprov}">${APROV_LBL[m.aprov]}</span></td>
+      <td>${m.puesto}</td>
+      <td>${m.grupo}</td>
+      <td class="num">${nfS(m.stock)}</td>
+      <td class="num">${nfS(m.seg)}</td>
+      <td class="num">${nfS(c.cPrev)}</td>
+      <td class="num"><b>${nfS(c.cOrd)}</b></td>
+      <td class="mono">${fd(c.fecha1Nec)}</td>
+      <td class="num">${nfS(c.cComp)}</td>
+      <td class="mono">${fd(c.fecha1Ent)}</td>
+      <td class="num">${nfS(c.cSop)}</td>
+      <td class="num neta ${c.neta ? '' : 'ok'}">${nfS(c.neta)}</td>
+      <td class="rot ${c.rotura ? '' : 'ok'}">${c.rotura ? dF(c.rotura) : 'Sin rotura'}</td>
+    </tr>`;
+    if (exp) html += `<tr class="detrow"><td></td><td colspan="${SOP_NCOL - 1}">${sopDetalle(m, c)}</td></tr>`;
+  });
+  tb.innerHTML = html || `<tr><td colspan="${SOP_NCOL}" style="padding:26px;text-align:center;color:#8494a6">Sin necesidades de sopladora para los criterios actuales.</td></tr>`;
+  tb.querySelectorAll('input[data-ssel]').forEach(cb => cb.addEventListener('change', e => {
+    const i = +e.target.dataset.ssel; if (e.target.checked) sopSel.add(i); else sopSel.delete(i); sopRender();
+  }));
+  tb.querySelectorAll('.expbtn[data-sexp]').forEach(sp => sp.addEventListener('click', () => {
+    const i = +sp.dataset.sexp; if (sopExp.has(i)) sopExp.delete(i); else sopExp.add(i); sopRender();
+  }));
+  const todas = SOPMAT.map(sopCalc);
+  $('#necApart [data-ap="sop"] .cnt').textContent = ` (${todas.filter(c => c.neta || c.rotura).length})`;
+  $('#necCount').textContent =
+    `Componentes: ${filas.length}  ·  Con necesidad neta: ${filas.filter(f => f.c.neta).length}` +
+    `  ·  Con rotura: ${filas.filter(f => f.c.rotura).length}  ·  Seleccionados: ${sopSel.size}`;
+}
+
+/* ---------- Crear órdenes de soplado (una por material, al final de la sopladora) ---------- */
+let sopBorr = [];
+function finSopladora(){
+  const fins = SOPMAT.flatMap(m => m.soplado.map(o => o.fin));
+  return new Date(Math.max(HOY_SOP.getTime(), ...fins.map(d => d.getTime())));
+}
+function sopPlanificar(){
+  let t = finSopladora();
+  sopBorr.forEach(b => {
+    b.ini = new Date(t);
+    b.fin = new Date(t.getTime() + Math.ceil((b.cant || 0) / VEL_SOPLADORA * 60) * 60000);
+    t = b.fin;
+  });
+}
+function sopRenderModal(){
+  sopPlanificar();
+  $('#sopMBody').innerHTML = sopBorr.map((b, k) => `<tr>
+    <td class="mono">${b.m.mat}</td><td>${b.m.nom}</td><td class="n">${nfS(b.neta)}</td>
+    <td class="n"><input class="sopq" type="number" min="1" step="1000" data-sq="${k}" value="${b.cant || ''}"></td>
+    <td>${SOPLADORA}</td><td>${dFH(b.ini)}</td><td>${dFH(b.fin)}</td></tr>`).join('');
+  $('#sopMBody').querySelectorAll('input[data-sq]').forEach(inp => inp.addEventListener('change', e => {
+    sopBorr[+e.target.dataset.sq].cant = Math.max(0, Math.round(+e.target.value || 0)); sopRenderModal();
+  }));
+}
+function sopAbrirCrear(){
+  if (!sopSel.size){ necToast('Seleccione al menos un componente para «Crear Orden Soplado»', 'warn'); return; }
+  const sel = [...sopSel].map(i => SOPMAT[i]);
+  const soloCompra = sel.filter(m => m.aprov === 'C');
+  if (soloCompra.length === sel.length){ necToast('Los componentes seleccionados son solo de compra: use «Solicitar Compra»', 'warn'); return; }
+  sopBorr = sel.filter(m => m.aprov !== 'C').map(m => { const neta = sopCalc(m).neta; return { m, neta, cant: neta }; });
+  $('#sopVel').textContent = nfS(VEL_SOPLADORA);
+  sopRenderModal();
+  $('#sopOverlay').classList.add('show');
+  if (soloCompra.length) necToast(`${soloCompra.map(m => m.mat).join(', ')}: solo de compra, no se incluye${soloCompra.length > 1 ? 'n' : ''}`, 'warn');
+}
+function sopCrear(){
+  const malas = sopBorr.filter(b => !(b.cant > 0));
+  if (malas.length){ necToast(`Indique la cantidad de ${malas.map(b => b.m.mat).join(', ')}`, 'warn'); return; }
+  sopPlanificar();
+  sopBorr.forEach(b => b.m.soplado.push({ orden: String(sopSeq += 1), puesto: SOPLADORA, ini: b.ini, fin: b.fin, cant: b.cant, estado: 'Creada' }));
+  const n = sopBorr.length;
+  sopBorr.forEach(b => sopExp.add(SOPMAT.indexOf(b.m)));
+  $('#sopOverlay').classList.remove('show');
+  sopSel.clear(); sopRender();
+  necToast(`${n} orden(es) de soplado creada(s) al final de ${SOPLADORA}`);
+}
+['#sopClose', '#sopCancel'].forEach(s => $(s).addEventListener('click', () => $('#sopOverlay').classList.remove('show')));
+$('#sopOk').addEventListener('click', sopCrear);
+$('#sopCrear').addEventListener('click', sopAbrirCrear);
+$('#sopDetalle').addEventListener('click', () => {
+  if (!sopSel.size){ necToast('Seleccione al menos un componente para ver su detalle', 'warn'); return; }
+  sopSel.forEach(i => sopExp.add(i)); sopRender();
+});
+$('#sopCompra').addEventListener('click', () => {
+  if (!sopSel.size){ necToast('Seleccione al menos un componente para «Solicitar Compra»', 'warn'); return; }
+  const solo = [...sopSel].filter(i => SOPMAT[i].aprov === 'F').map(i => SOPMAT[i].mat);
+  if (solo.length){ necToast(`${solo.join(', ')}: material solo de fabricación`, 'warn'); return; }
+  necToast(`Se generaría la solicitud de pedido de compra en SAP para ${sopSel.size} componente(s) (demo)`);
+});
+document.querySelectorAll('#sopAprov button').forEach(b => b.addEventListener('click', () => {
+  sopAprov = b.dataset.aprov;
+  document.querySelectorAll('#sopAprov button').forEach(x => x.classList.toggle('on', x === b));
+  sopRender();
+}));
+$('#necCritico').addEventListener('change', () => { if (necAp === 'sop') sopRender(); });
+function cambiarApartado(ap){
+  necAp = ap;
+  $('#viewNecesidades').classList.toggle('ap-sop', ap === 'sop');
+  document.querySelectorAll('#necApart button').forEach(b => b.classList.toggle('on', b.dataset.ap === ap));
+  necRender();
+}
+document.querySelectorAll('#necApart button').forEach(b => b.addEventListener('click', () => cambiarApartado(b.dataset.ap)));
+sopBuildFilterRow();
 
 /* ---------- Cambio de pestaña / vista ---------- */
 function cambiarVista(v){
@@ -1986,6 +2398,7 @@ render();
 necBuildFilterRow();
 necExpMat = new Set(NECMAT.map((e, i) => String(i)));
 necRender();
+$('#necApart [data-ap="sop"] .cnt').textContent = ` (${SOPMAT.map(sopCalc).filter(c => c.neta || c.rotura).length})`;
 toast('Gestión de Envasados cargada');
 </script>
 </body>
