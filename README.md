@@ -75,8 +75,7 @@ otra pantalla de necesidades.
 - **Cinta como GPP:** fechas, *Stock Crítico*, *Agrupar*, *Ocultar Pedidos ya Planificados*, filtro de
   puesto + *Todos*, y *Detalle / Crear Fabricación / Crear Fabricación Futura* (estos son demo).
 - **Nuevo — Tipo de Necesidad:** *Todas · Producto Terminado · ♻ Reproceso* (con contadores;
-  **Producto Terminado** marcado por defecto; MTS / MTO se filtran por la columna *Estrategia*) y
-  *Solo motivos reprocesables*.
+  **Producto Terminado** marcado por defecto; MTS / MTO se filtran por la columna *Estrategia*).
 - **Nuevo — Crear Orden Reproceso** en Operaciones.
 - **Rejilla:** columnas de GPP + columnas nuevas (marcadas con ★): *Tipo Necesidad*, *Planificado*,
   *Fecha / Línea 1ª Planif.* y *Stock Bloqueado*. Por material salen sus filas MTS/MTO y, detrás, una
@@ -85,32 +84,33 @@ otra pantalla de necesidades.
 - **Detalle al desplegar (como GPP):**
   - **MTS / MTO:** tabla *Forecast* (Material, Forecast, Fecha Forecast, Centro, Área Planificación) y
     tabla *Stock* (Centro, Área Planificación, Material, Stock).
-  - **Reproceso:** una tabla con una fila por **lote + motivo**: check, *Lote*, *Motivo* (con la operación
-    que falta), *Stock Bloqueado* y *Ubicación* (la matrícula, en el tooltip). Se pueden marcar motivos
+  - **Reproceso:** una tabla con una fila por **lote + motivo**: check, *Lote*, *Motivo*, *Stock Bloqueado* y *Ubicación* (la matrícula, en el tooltip). Se pueden marcar motivos
     de **varios lotes** (y de varios materiales): se crea **una orden por lote**.
-- **Motivos reprocesables:** maestro de ejemplo `MOTIVO_REPROCESO` (motivo → operación que falta, p. ej.
-  *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
-  que se desactive *Solo motivos reprocesables*.
+- **Motivos:** por ahora **todos los motivos de bloqueo son reprocesables**. Como no se sabe qué
+  operación corresponde a cada motivo, las operaciones y sus cantidades se eligen **a mano**.
 - **Flujo de reproceso (las órdenes se crean en Necesidades):** se marcan los motivos de uno o varios
   lotes → *Crear Orden Reproceso* → pop-up **Crear Órdenes de Reproceso** (como *Crear Ordenes de
   Envasado*): **Orden k de N**, una por lote, navegando con ◀ ▶ sin salir del pop-up. En cada orden:
   - **Línea** (cualquier puesto) y **Encadenar**: tras una orden de fabricación del material en esa
     línea (sin cambio de formato) o *al final de la línea*. También se preselecciona desde *Planificado*
     con *♻ Crear orden a continuación*.
-  - **Operaciones** de la hoja de ruta (vienen **sin marcar**) con su **cantidad editable**: p. ej. 5 ud.
-    de estuchado y 3 de etiquetado del mismo lote. Al marcar una operación se propone la cantidad de
-    los motivos que la piden (SIN ESTUCHE → ESTUCHADO) o, si no, todo lo seleccionado del lote; no puede
-    superar el stock seleccionado del lote. Los componentes se marcan con su operación.
+  - **Operaciones** de la hoja de ruta (vienen **sin marcar**) y su **cantidad**, ambas a mano: p. ej.
+    5 ud. de estuchado y 3 de etiquetado del mismo lote. La cantidad es obligatoria y no puede superar el
+    stock seleccionado del lote. Los componentes se marcan con su operación.
   - **Crear orden** crea la actual y pasa a la siguiente; con **Creación agrupada**, *Crear todas* crea
     todas las pendientes. Al cerrar, las órdenes creadas se muestran seleccionadas en Control.
-  - Cada orden se inserta en *Control de Producción* en su posición con **inicio y fin calculados**
-    (inicio = fin de la orden anterior en la secuencia; fin = inicio + duración estimada sobre la suma de
-    las cantidades de sus operaciones).
+  - Cada orden se inserta en *Control de Producción* en su posición con **inicio y fin calculados**:
+    inicio = fin de la orden anterior en la secuencia; **duración = suma de las cantidades de sus
+    operaciones / velocidad del material en sus órdenes de envasado normales** (cantidad planificada /
+    horas). El pop-up muestra la velocidad, la duración y cuántas órdenes se retrasarán.
+  - **Las órdenes posteriores de la línea se retrasan** la duración del reproceso (en Control se marcan
+    con «+N min» en *Inicio Previsto*, con el reproceso que las retrasó en el tooltip).
 - **Control de Producción:** la orden de reproceso solo se **libera** (*Liberar Orden de Reproceso*).
   Estados: *Orden creada → Orden liberada*. Los motivos incluidos quedan marcados con el nº de orden y
   no se pueden volver a seleccionar.
+- **Stock:** al reprocesar, el stock pasa de bloqueado a libre, así que descuenta solo de la necesidad
+  MTS / MTO; la pantalla no lo resta aparte.
 
-Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de GPP; las de los
-materiales de Control de Producción, el detalle de forecast / stock, el stock bloqueado, las hojas de
-ruta y la duración del reproceso (`CADENCIA_REP_UD_H`) son **de ejemplo**. No se desplazan las
-órdenes posteriores de la línea.
+Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de GPP; el resto (materiales
+de Control de Producción, detalle de forecast / stock, stock bloqueado, hojas de ruta) son **de
+ejemplo**: la pantalla es un diseño de funcionamiento.

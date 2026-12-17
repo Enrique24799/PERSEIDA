@@ -1,30 +1,32 @@
-# Dudas abiertas — Necesidades / Órdenes de reproceso
+# Dudas y decisiones — Necesidades / Órdenes de reproceso
 
-Notas para el documento Word que se pedirá más adelante. Cada duda indica cómo está resuelto ahora
-en el prototipo (`GESTION_DE_ENVASADOS.html`).
+Notas para el documento Word que se pedirá más adelante. El prototipo
+(`GESTION_DE_ENVASADOS.html`) es un **diseño de funcionamiento**; los datos son de ejemplo.
+
+## Dudas abiertas
 
 1. **¿Una orden de reproceso por lote o varios lotes del mismo material en una orden?**
-   Ahora: **una orden por lote** (decisión provisional). Pendiente de confirmar si se quiere poder
-   agrupar varios lotes del mismo material en una sola orden.
+   Ahora: **una orden por lote**. Pendiente de confirmar si se quiere poder agrupar varios lotes del
+   mismo material en una sola orden.
 
-2. **¿Se desplazan las órdenes siguientes de la línea al insertar un reproceso?**
-   Ahora: no. La orden de reproceso se inserta con su inicio y fin calculados, pero las órdenes
-   posteriores de la línea no se retrasan, por lo que pueden solaparse.
+2. **¿Sobre qué cantidad se calcula la duración?**
+   Ahora: sobre la **suma de las cantidades de las operaciones** de la orden (5 ud. de estuchado + 3 de
+   etiquetado = 8 ud.) a la velocidad del material. Confirmar si es así o si las unidades que llevan
+   varias operaciones deben contar una sola vez.
 
-3. **Duración del reproceso.**
-   Ahora: estimación de ejemplo (cadencia fija sobre la suma de las cantidades de las operaciones,
-   mínimo 30 min). Debería salir de los tiempos de la hoja de ruta.
+## Decisiones tomadas
 
-4. **Maestro de motivos reprocesables.**
-   Ahora: lista de ejemplo que relaciona cada motivo con la operación que falta (p. ej. SIN ETIQUETA →
-   ETIQUETADO). Hay que validar qué motivos son reprocesables y su operación.
-
-5. **¿El stock reprocesable descuenta de la necesidad neta de MTS / MTO?**
-   Ahora: solo se muestra, no descuenta del cálculo de necesidades de GPP.
-
-6. **Significado del color rosa de la columna Pedido en GPP.**
-   Ahora: se copia de la captura en las filas de GPP; en el resto se interpreta como «sin planificar».
-
-7. **Datos del detalle MTS / MTO (Forecast y Stock).**
-   Ahora: valores de ejemplo (centro 12, área de planificación 12, stock 0, fecha de forecast dentro
-   del rango). Hay que conectarlo con los datos reales de GPP.
+- **Órdenes posteriores:** al insertar un reproceso, **se retrasan las órdenes posteriores de la línea**
+  la duración del reproceso.
+- **Duración:** sale de la **velocidad del material en sus órdenes de envasado normales**.
+- **Motivos:** por ahora **todos los motivos son reprocesables**. Como no se sabe qué operación
+  corresponde a cada motivo, las **operaciones y cantidades se seleccionan a mano** en la orden.
+- **Necesidad MTS / MTO:** el reproceso no se resta aparte; al reprocesar, el stock pasa de bloqueado a
+  libre y descuenta solo.
+- **Órdenes desde Necesidades:** las órdenes de reproceso se crean en la pantalla de Necesidades, con las
+  operaciones ya informadas y las fechas de inicio y fin calculadas al insertarse en Control de
+  Producción. En Control solo se liberan.
+- **Varias órdenes a la vez:** se pueden seleccionar varios lotes y crear varias órdenes sin salir del
+  pop-up, eligiendo la línea en cada una.
+- Fuera de alcance (solo diseño): significado del color rosa de la columna Pedido de GPP y datos reales
+  del detalle de Forecast y Stock.
