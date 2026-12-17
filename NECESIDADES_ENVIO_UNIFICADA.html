@@ -69,6 +69,9 @@
   .disp.fab { background: var(--fab); color: #2f5d12; }
   .disp.warn { background: var(--warn); color: #4a3800; }
   .disp.bad { background: var(--bad); color: #fff; }
+  .falt { display: inline-block; min-width: 58px; text-align: right; padding: 1px 7px; border-radius: 3px; font-weight: 700; font-size: 12px; }
+  .falt.neg { background: var(--bad); color: #fff; }
+  .falt.pos { background: var(--fab); color: #2f5d12; }
   .flag { display: inline-block; padding: 0 6px; border: 1px solid #c9ced6; border-radius: 3px; font-size: 11px; font-weight: 600; background: #f8f9fb; }
   .tchip { display: inline-flex; align-items: center; gap: 4px; padding: 0 7px; border-radius: 10px; font-size: 11px; font-weight: 600; cursor: pointer; border: 1px solid; margin: 1px 2px 1px 0; white-space: nowrap; }
   .tchip::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -182,7 +185,7 @@
     <div class="fbar">
       <div class="fgrp"><span class="lbl">Fecha</span><input type="date" id="fDesde" /><span class="muted">–</span><input type="date" id="fHasta" /></div>
       <div class="fgrp"><span class="lbl">Tipo</span>
-        <div class="seg" id="fTipo"><button data-v="all" class="on">Todos</button><button data-v="T">Traslado</button><button data-v="V">Venta</button></div>
+        <div class="seg" id="fTipo"><button data-v="V" class="on">Venta</button><button data-v="T">Traslado</button></div>
       </div>
       <div class="fgrp"><span class="lbl">País</span><select id="fPais"></select></div>
       <div class="fgrp"><span class="lbl">Almacén</span><select id="fAlm"></select></div>
@@ -216,8 +219,8 @@
       <span><span class="disp fab">dd/mm</span> Fecha disponibilidad ≤ fecha necesidad</span>
       <span><span class="disp warn">dd/mm</span> Fecha disponibilidad ≤ fecha necesidad, con faltas</span>
       <span><span class="disp bad">dd/mm</span> Fecha disponibilidad &gt; fecha necesidad</span>
-      <span><span class="tipo T">Traslado</span> Solicitud de traslado (solped)</span>
-      <span><span class="tipo V">Venta</span> Pedido de venta</span>
+      <span><b>Verif. disp.</b> stock total + fabricación hasta la fecha, descontando necesidades anteriores (traslado y venta)</span>
+      <span><b>Faltante</b> = Verif. disp. − cantidad de la necesidad <span class="falt neg" style="min-width:0">−</span> falta · <span class="falt pos" style="min-width:0">+</span> cubierto</span>
     </div>
   </div>
 
@@ -296,9 +299,9 @@ const CAT_RANK = { ok: 0, fab: 1, warn: 2, bad: 3 };
    fab = órdenes de fabricación planificadas · prev = previsión
    faltas = faltas de componentes · compras = pedidos de compra      */
 const MATS = [
-  { code: '70909517', nom: 'MYLABEL ACOND NUTRICION INT 400ML 26', udPal: 1296, stock: 516,
+  { code: '70909517', nom: 'MYLABEL ACOND NUTRICION INT 400ML 26', udPal: 1296,
     prev: [{ f: '28/12/2026', ud: 6000, ver: '00', centro: '12', alm: '', area: '12_12PO' }] },
-  { code: '70909556', nom: 'LACURA CH KER HDTA INTEN+ACON 900 26', udPal: 45, stock: 45,
+  { code: '70909556', nom: 'LACURA CH KER HDTA INTEN+ACON 900 26', udPal: 45,
     fab: [
       { orden: '20087985', puesto: 'INDUSTRIAS CRISTIAN LAY, S.A.', ini: '17/12/2026', fin: '17/12/2026', cant: 4020 },
       { orden: '20088135', puesto: 'INDUSTRIAS CRISTIAN LAY, S.A.', ini: '17/12/2026', fin: '17/12/2026', cant: 2470 },
@@ -309,23 +312,23 @@ const MATS = [
     prev: [{ f: '21/12/2026', ud: 600, ver: '00', centro: '12', alm: '', area: '12_12PO' },
            { f: '28/12/2026', ud: 800, ver: '00', centro: '12', alm: '', area: '12_12PO' },
            { f: '04/01/2027', ud: 896, ver: '00', centro: '12', alm: '', area: '12_12PO' }] },
-  { code: '70902545', nom: 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', udPal: 576, stock: 24800,
+  { code: '70902545', nom: 'NELIA GEL CUIDADO HTE ROSA 900ML(750+150)', udPal: 576,
     prev: [{ f: '04/01/2027', ud: 12000, ver: '00', centro: '12', alm: '', area: '12_1202' }] },
-  { code: '70901933', nom: 'ACOFAR STICK ARNICA/HARPAGOFITO 15G', udPal: 4800, stock: 16200 },
-  { code: '70908534', nom: 'ACOF. NESIRA CREMA MANOS ULTRAHID. 75 ML', udPal: 3600, stock: 11500 },
-  { code: '70908632', nom: 'ACO NESIRA CR FACIAL ATOPICA 50ML 25', udPal: 2880, stock: 1500,
+  { code: '70901933', nom: 'ACOFAR STICK ARNICA/HARPAGOFITO 15G', udPal: 4800 },
+  { code: '70908534', nom: 'ACOF. NESIRA CREMA MANOS ULTRAHID. 75 ML', udPal: 3600 },
+  { code: '70908632', nom: 'ACO NESIRA CR FACIAL ATOPICA 50ML 25', udPal: 2880,
     fab: [{ orden: '20088041', puesto: 'LENCAJAD', ini: '21/12/2026 06:00', fin: '21/12/2026 09:30', cant: 3000 }],
     faltas: [{ comp: '10031122', nom: 'TUBO 50ML NESIRA ATOPICA', orden: '20088041', cant: 1200, f: '20/12/2026' },
              { comp: '10031123', nom: 'ESTUCHE NESIRA ATOPICA 50ML', orden: '20088041', cant: 800, f: '20/12/2026' }],
     compras: [{ pedido: '4500099120', pos: 10, prov: 'ENVASES TUBOPLAST S.L.', cant: 5000, f: '19/12/2026' }] },
-  { code: '70909452', nom: 'ACOFARMA LOCION CALAMINA 50ML 26', udPal: 3000, stock: 0,
+  { code: '70909452', nom: 'ACOFARMA LOCION CALAMINA 50ML 26', udPal: 3000,
     fab: [{ orden: '20088050', puesto: 'ENVTUBO2', ini: '20/12/2026 06:00', fin: '20/12/2026 11:15', cant: 6000 }],
     faltas: [{ comp: '10029870', nom: 'FRASCO 50ML CALAMINA', orden: '20088050', cant: 2000, f: '19/12/2026' }],
     compras: [{ pedido: '4500099133', pos: 20, prov: 'VIDRIERIA ANDALUZA S.A.', cant: 6000, f: '19/12/2026' }] },
-  { code: '70909325', nom: 'ACOF. NESIRA GEL INTIMO 250ML 26', udPal: 1200, stock: 0,
+  { code: '70909325', nom: 'ACOF. NESIRA GEL INTIMO 250ML 26', udPal: 1200,
     fab: [{ orden: '20088061', puesto: 'LCOLONIA', ini: '28/12/2026 06:00', fin: '28/12/2026 13:40', cant: 2400 }] },
-  { code: '70908623', nom: 'ACOF. NESIRA CREMA MANOS FLOR CER. 30 ML', udPal: 5000, stock: 0 },
-  { code: '70908627', nom: 'ACOF. NESIRA CREMA MANOS FLOR TE 30 ML', udPal: 5000, stock: 0,
+  { code: '70908623', nom: 'ACOF. NESIRA CREMA MANOS FLOR CER. 30 ML', udPal: 5000 },
+  { code: '70908627', nom: 'ACOF. NESIRA CREMA MANOS FLOR TE 30 ML', udPal: 5000,
     fab: [
       { orden: '20088025', puesto: 'LENCAJAD', ini: '17/12/2026 17:42', fin: '17/12/2026 17:43', cant: 2726 },
       { orden: '20088025', puesto: 'LENCAJAD', ini: '17/12/2026 17:43', fin: '17/12/2026 17:44', cant: 5400 },
@@ -337,11 +340,25 @@ const MATS = [
       { orden: '20088023', puesto: 'ENVTUBO2', ini: '11/01/2027 05:17', fin: '11/01/2027 06:08', cant: 1633 },
       { orden: '20088024', puesto: 'ENVTUBO2', ini: '11/01/2027 06:08', fin: '11/01/2027 07:55', cant: 3400 },
       { orden: '20088024', puesto: 'ENVTUBO2', ini: '11/01/2027 07:55', fin: '11/01/2027 11:14', cant: 6330 }] },
-  { code: '70908636', nom: 'ACOF NESIRA LOCION P. ATOPICA 400ML 25', udPal: 1296, stock: 9276 },
-  { code: '70908587', nom: 'ACOF. NESIRA LOCION CORP. ALOE 400 ML', udPal: 1296, stock: 4908 },
-  { code: '70905090', nom: 'ACOF. NESIRA CHAMP ANTICAIDA FORTE 400ML', udPal: 1296, stock: 0 },
+  { code: '70908636', nom: 'ACOF NESIRA LOCION P. ATOPICA 400ML 25', udPal: 1296 },
+  { code: '70908587', nom: 'ACOF. NESIRA LOCION CORP. ALOE 400 ML', udPal: 1296 },
+  { code: '70905090', nom: 'ACOF. NESIRA CHAMP ANTICAIDA FORTE 400ML', udPal: 1296 },
 ];
-MATS.forEach(m => { ['fab', 'prev', 'faltas', 'compras'].forEach(k => m[k] = m[k] || []); m.fab.forEach(o => o.finD = D(o.fin)); });
+/* Stock actual por almacén (EJEMPLO). En cabecera se muestra el stock TOTAL del material. */
+const STOCK_ALM = {
+  '70909517': { '1202': 516, '12PO': 1300 },  '70909556': { '12PO': 45, '1202': 1240 },
+  '70902545': { '1202': 24800, '12PO': 2300 }, '70901933': { '1202': 16200 },
+  '70908534': { '1202': 11500, '12PO': 900 },  '70908632': { '1202': 1500 },
+  '70909325': { '12PO': 300 },                 '70908636': { '1202': 9276, '12PO': 1200 },
+  '70908587': { '1202': 4908 },                '70905090': { '12PO': 650 },
+};
+MATS.forEach(m => {
+  ['fab', 'prev', 'faltas', 'compras'].forEach(k => m[k] = m[k] || []);
+  m.fab.forEach(o => o.finD = D(o.fin));
+  m.stockAlm = STOCK_ALM[m.code] || {};
+  m.stock = Object.values(m.stockAlm).reduce((a, b) => a + b, 0);
+});
+const stockDesglose = m => Object.entries(m.stockAlm).map(([a, v]) => `${a}: ${N(v)}`).join(' · ') || 'Sin stock';
 const MAT = Object.fromEntries(MATS.map(m => [m.code, m]));
 
 /* ---------------- Destinos de traslado y clientes (EJEMPLO) ---------------- */
@@ -406,8 +423,11 @@ RAW_V.forEach(([doc, pos, f, mat, ud, ck, alm]) => {
 });
 const NEED = Object.fromEntries(NEEDS.map(n => [n.id, n]));
 
-/* Disponibilidad: el stock y la fabricación planificada se reparten por
-   orden de fecha de necesidad entre TODAS las necesidades (traslado + venta). */
+/* Disponibilidad: el stock total y la fabricación planificada se reparten por
+   orden de fecha de necesidad entre TODAS las necesidades (traslado + venta).
+   verif = stock + fabricación terminada hasta la fecha de la necesidad, menos
+           lo ya reservado por necesidades anteriores  (Verif. disp.)
+   falt  = verif − cantidad de la necesidad  (Faltante; negativo = falta)      */
 function calcAvail() {
   const byMat = {};
   NEEDS.forEach(n => (byMat[n.mat] = byMat[n.mat] || []).push(n));
@@ -415,8 +435,12 @@ function calcAvail() {
     const m = MAT[code];
     list.sort((a, b) => (a.fecha - b.fecha) || (a.ud - b.ud));
     const sup = [...m.fab].sort((a, b) => a.finD - b.finD);
-    let cum = 0;
+    let cum = 0, taken = 0;
     list.forEach(n => {
+      const supply = m.stock + sum(sup.filter(o => o.finD <= n.fecha), o => o.cant);
+      n.verif = Math.max(0, supply - taken);
+      n.falt = n.verif - n.ud;
+      taken += Math.min(n.ud, n.verif);
       cum += n.ud;
       let disp = null, cat;
       if (m.stock >= cum) { disp = TODAY; cat = 'ok'; }
@@ -492,16 +516,16 @@ function trucksOf(needId) {
 
 /* ---------------- Estado de la pantalla de necesidades ---------------- */
 const S = {
-  view: 'mat', tipo: 'all', desde: D('14/12/2026'), hasta: D('17/01/2027'),
+  view: 'mat', tipo: 'V', desde: D('14/12/2026'), hasta: D('17/01/2027'),
   pais: '', alm: '', dest: '', mat: '', soloDisp: false, verAsign: false,
   sel: new Set(), open: new Set(), tab: {}, groups: {}, day: new Date(TODAY),
 };
 
-function filteredNeeds() {
+function filteredNeeds(tipo = S.tipo) {
   const q = S.mat.trim().toLowerCase();
   return NEEDS.filter(n => {
     if (!S.verAsign && pend(n) <= 0) return false;
-    if (S.tipo !== 'all' && n.tipo !== S.tipo) return false;
+    if (n.tipo !== tipo) return false;
     if (n.fecha < S.desde || n.fecha > S.hasta) return false;
     if (S.pais && n.pais !== S.pais) return false;
     if (S.alm && n.alm !== S.alm) return false;
@@ -533,35 +557,38 @@ function truckChips(needId) {
 }
 
 /* Tabla de líneas de necesidad (común a ambas vistas) */
+const faltPal = n => n.falt < 0 ? -Math.ceil(-n.falt / MAT[n.mat].udPal) : Math.floor(n.falt / MAT[n.mat].udPal);
+const faltCell = (v, txt) => `<span class="falt ${v < 0 ? 'neg' : 'pos'}">${txt}</span>`;
 function linesTable(lines, ctx) {
   if (!lines.length) return `<div class="empty">Sin necesidades con los filtros actuales.</div>`;
-  const byMat = ctx === 'dest';
+  const byMat = ctx === 'dest', V = S.tipo === 'V';
   const head = `<tr class="grp">
-      <th rowspan="2" class="ck">Sel.</th><th rowspan="2">Tipo</th><th rowspan="2">Disp.</th>
-      <th rowspan="2">Documento</th><th rowspan="2" class="n">Pos.</th><th rowspan="2">Fecha</th>
-      ${byMat ? '<th rowspan="2">Material</th><th rowspan="2">Nombre del material</th>' : '<th colspan="4">Destino</th>'}
-      ${byMat ? '<th rowspan="2">Almacén</th>' : ''}
-      <th colspan="2">Pendiente</th><th rowspan="2">En camión</th>${byMat ? '<th rowspan="2" class="c">Detalle</th>' : ''}
+      <th rowspan="2" class="ck">Sel.</th><th rowspan="2">${V ? 'Pedido' : 'Solicitud'}</th><th rowspan="2" class="n">Pos.</th><th rowspan="2">${V ? 'Entrega' : 'Fecha'}</th>
+      ${byMat ? '<th rowspan="2">Material</th><th rowspan="2">Nombre del material</th><th rowspan="2">Almacén</th>' : '<th colspan="4">Destino</th>'}
+      <th colspan="2">Pendiente</th><th colspan="4">Disponibilidad</th><th rowspan="2">En camión</th>${byMat ? '<th rowspan="2" class="c">Detalle</th>' : ''}
     </tr><tr>
-      ${byMat ? '' : '<th>Cliente / Destino</th><th>País</th><th>Centro</th><th>Almacén</th>'}
+      ${byMat ? '' : `<th>${V ? 'Cliente' : 'Destino'}</th><th>País</th><th>Centro</th><th>Almacén</th>`}
       <th class="n">Unidades</th><th class="n">Palets</th>
+      <th>Fecha disp.</th><th class="n" title="Stock + fabricación hasta la fecha, descontando necesidades anteriores">Verif. disp.</th><th class="n">Faltante UD</th><th class="n">Faltante pal.</th>
     </tr>`;
   const body = lines.map(n => {
     const p = pend(n), sel = S.sel.has(n.id);
     return `<tr class="${sel ? 'selrow' : ''}">
       <td class="ck"><input type="checkbox" data-need="${n.id}" ${sel ? 'checked' : ''} ${p <= 0 ? 'disabled title="Ya asignada por completo"' : ''}></td>
-      <td>${tipoChip(n.tipo)}</td><td>${dispBadge(n)}</td>
-      <td>${n.doc}</td><td class="n">${n.pos}</td>
-      <td title="${n.tipo === 'T' ? 'Fecha de solicitud' : 'Fecha de entrega'}">${fd(n.fecha)}</td>
+      <td>${n.doc}</td><td class="n">${n.pos}</td><td>${fd(n.fecha)}</td>
       ${byMat ? `<td>${n.mat}</td><td class="wrap">${esc(MAT[n.mat].nom)}</td><td>${n.alm}</td>`
               : `<td>${n.tipo === 'V' ? `${n.cliCod} - ${esc(n.cliNom)}` : 'Traslado entre centros'}</td><td><span class="flag">${n.pais}</span></td><td>${n.centro}</td><td>${n.alm}</td>`}
       <td class="n">${N(p)}${p !== n.ud ? `<span class="muted"> / ${N(n.ud)}</span>` : ''}</td>
       <td class="n">${palOf(n, Math.max(p, 0))}</td>
+      <td>${dispBadge(n)}</td>
+      <td class="n">${N(n.verif)}</td>
+      <td class="n">${faltCell(n.falt, N(n.falt))}</td>
+      <td class="n">${faltCell(n.falt, faltPal(n))}</td>
       <td>${truckChips(n.id)}</td>
       ${byMat ? `<td class="c"><button class="btn sm" data-act="disp" data-mat="${n.mat}" data-need="${n.id}">Ver</button></td>` : ''}
     </tr>`;
   }).join('');
-  const tot = `<tfoot><tr><td colspan="${byMat ? 9 : 10}" class="n">Suma pendiente</td><td class="n">${N(sum(lines, n => Math.max(pend(n), 0)))}</td><td class="n">${sum(lines, n => palOf(n, Math.max(pend(n), 0)))}</td><td colspan="${byMat ? 2 : 1}"></td></tr></tfoot>`;
+  const tot = `<tfoot><tr><td colspan="${byMat ? 7 : 8}" class="n">Suma pendiente</td><td class="n">${N(sum(lines, n => Math.max(pend(n), 0)))}</td><td class="n">${sum(lines, n => palOf(n, Math.max(pend(n), 0)))}</td><td colspan="${byMat ? 6 : 5}"></td></tr></tfoot>`;
   return `<table class="g inner"><thead>${head}</thead><tbody>${body}</tbody>${tot}</table>`;
 }
 
@@ -595,52 +622,50 @@ function matTabContent(code, tab, refNeed) {
   }
   return '';
 }
-function matTabs(code, key, cur, withNeeds, nT, nV) {
+function matTabs(code, key, cur, nNeeds = null) {
   const m = MAT[code];
   const tabs = [];
-  if (withNeeds) tabs.push(['nec', `Necesidades (${nT + nV}) · <span class="tipo T">${nT} T</span> <span class="tipo V">${nV} V</span>`]);
+  if (nNeeds !== null) tabs.push(['nec', `${S.tipo === 'V' ? 'Pedidos de venta' : 'Necesidades de traslado'} (${nNeeds})`]);
   tabs.push(['prev', `Previsión (${m.prev.length})`], ['fab', `Fabricación planificada (${m.fab.length})`], ['fal', `Faltas (${m.faltas.length})`], ['com', `Pedidos de compra (${m.compras.length})`]);
   return `<div class="tabs">${tabs.map(([k, t]) => `<a class="${cur === k ? 'on' : ''}" data-act="tab" data-key="${key}" data-tab="${k}">${t}</a>`).join('')}</div>`;
 }
 
 /* ---------------- Vista "Por material" ---------------- */
 function renderByMat(needs) {
-  const by = {};
+  const V = S.tipo === 'V';
+  const by = {}, other = {};
   needs.forEach(n => (by[n.mat] = by[n.mat] || []).push(n));
+  filteredNeeds(V ? 'T' : 'V').forEach(n => (other[n.mat] = other[n.mat] || []).push(n));
   const codes = Object.keys(by).sort((a, b) => by[a][0].fecha - by[b][0].fecha);
   S.groups = {};
   if (!codes.length) return `<div class="empty">Sin necesidades con los filtros actuales.</div>`;
+  const pu = l => sum(l, n => Math.max(pend(n), 0)), pp = l => sum(l, n => palOf(n, Math.max(pend(n), 0)));
   const rows = codes.map(code => {
-    const list = by[code], m = MAT[code], key = 'm:' + code;
+    const list = by[code], ot = other[code] || [], m = MAT[code], key = 'm:' + code;
     S.groups[key] = list.filter(n => pend(n) > 0).map(n => n.id);
-    const T = list.filter(n => n.tipo === 'T'), V = list.filter(n => n.tipo === 'V');
-    const pu = l => sum(l, n => Math.max(pend(n), 0)), pp = l => sum(l, n => palOf(n, Math.max(pend(n), 0)));
-    const first = l => l.length ? fd(l.reduce((a, n) => n.fecha < a ? n.fecha : a, l[0].fecha)) : '';
+    const first = fd(list.reduce((a, n) => n.fecha < a ? n.fecha : a, list[0].fecha));
     const open = S.open.has(key);
     const tab = S.tab[key] || 'nec';
-    let det = '';
-    if (open) {
-      det = `<tr class="det"><td colspan="17">${matTabs(code, key, tab, true, T.length, V.length)}
-        ${tab === 'nec' ? linesTable(list, 'mat') : matTabContent(code, tab)}</td></tr>`;
-    }
+    const det = open ? `<tr class="det"><td colspan="15">${matTabs(code, key, tab, list.length)}
+        ${tab === 'nec' ? linesTable(list, 'mat') : matTabContent(code, tab)}</td></tr>` : '';
     return `<tr class="main ${open ? 'open' : ''}">
       <td class="x" data-act="open" data-key="${key}">${open ? '⌄' : '›'}</td>
       <td class="ck"><input type="checkbox" data-grp="${key}"></td>
       <td>${code}</td><td class="wrap">${esc(m.nom)}</td>
-      <td class="n">${T.length || ''}</td><td class="n">${T.length ? N(pu(T)) : ''}</td><td class="n">${T.length ? pp(T) : ''}</td><td>${first(T)}</td>
-      <td class="n">${V.length || ''}</td><td class="n">${V.length ? N(pu(V)) : ''}</td><td class="n">${V.length ? pp(V) : ''}</td><td>${first(V)}</td>
-      <td class="n">${N(sum(m.prev, p => p.ud))}</td>
-      <td class="n">${N(m.stock)}</td><td class="n">${N(sum(m.fab, o => o.cant))}</td>
+      <td class="n">${list.length}</td><td class="n">${N(pu(list))}</td><td class="n">${pp(list)}</td><td>${first}</td>
+      <td class="n">${ot.length}</td><td class="n">${N(pu(ot))}</td><td class="n">${N(sum(m.prev, p => p.ud))}</td>
+      <td class="n" title="Stock total · ${esc(stockDesglose(m))}">${N(m.stock)}</td><td class="n">${N(sum(m.fab, o => o.cant))}</td>
       <td>${catDots(list)}</td>
       <td class="c"><button class="btn sm" data-act="disp" data-mat="${code}">Ver detalle</button></td>
     </tr>${det}`;
   }).join('');
   return `<table class="g"><thead>
     <tr class="grp"><th rowspan="2" class="ck"></th><th rowspan="2" class="ck"></th><th rowspan="2">Material</th><th rowspan="2">Nombre del material</th>
-      <th colspan="4">${tipoChip('T')} Traslado</th><th colspan="4">${tipoChip('V')} Venta</th><th colspan="1">Demanda</th><th colspan="4">Disponibilidad</th></tr>
-    <tr><th class="n">Solicitudes</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª solicitud</th>
-      <th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª entrega</th>
-      <th class="n">UD previsión</th><th class="n">Stock</th><th class="n">Fabricación</th><th>Cobertura</th><th class="c">Detalle</th></tr>
+      <th colspan="4">${tipoChip(S.tipo)} ${V ? 'Venta' : 'Traslado'}</th><th colspan="3">Demanda</th><th colspan="4">Disponibilidad</th></tr>
+    <tr>${V ? '<th class="n">Pedidos</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª entrega</th>'
+            : '<th class="n">Solicitudes</th><th class="n">Unidades</th><th class="n">Palets</th><th>1.ª solicitud</th>'}
+      ${V ? '<th class="n">Solic. traslado</th><th class="n">UD traslado</th>' : '<th class="n">Pedidos</th><th class="n">UD pedidos</th>'}<th class="n">UD previsión</th>
+      <th class="n" title="Stock total del material (suma de almacenes)">Stock total</th><th class="n">Fabricación</th><th>Cobertura</th><th class="c">Detalle</th></tr>
   </thead><tbody>${rows}</tbody></table>`;
 }
 
@@ -703,7 +728,7 @@ function renderSelBar() {
   const { ids, nT, nV, pal } = selSummary();
   $('#selInfo').innerHTML = ids.length
     ? `Seleccionadas <b>${ids.length}</b> líneas · ${nT ? `<span class="tipo T">${nT} traslado</span> ` : ''}${nV ? `<span class="tipo V">${nV} venta</span>` : ''} · <b>${pal}</b> palets (≈ ${Math.ceil(pal / MAX_PAL)} camión/es)`
-    : 'Marca líneas de traslado y/o venta para generar camiones o añadirlas a uno existente.';
+    : `Marca líneas de ${S.tipo === 'V' ? 'venta' : 'traslado'} para generar camiones o añadirlas a uno existente.`;
   $('#btnGen').disabled = !ids.length;
   $('#btnGen').innerHTML = `🚚 Generar camión${ids.length ? ` (${ids.length})` : ''}`;
   $('#btnUnsel').disabled = !ids.length;
@@ -908,8 +933,8 @@ function renderDisp() {
   const m = MAT[POP.code], ref = POP.needId ? NEED[POP.needId] : null;
   $('#modal').className = 'modal small';
   $('#modal').innerHTML = `<div class="m-head"><h2>Disponibilidad de ${m.code} - ${esc(m.nom)}</h2><button class="m-close" data-act="close">×</button></div>
-    <div class="m-note">Stock actual <b>${N(m.stock)}</b> · Fabricación planificada <b>${N(sum(m.fab, o => o.cant))}</b> · ${N(m.udPal)} UD/palet${ref ? ` · Necesidad <b>${ref.doc}-${ref.pos}</b> ${tipoChip(ref.tipo)} ${fd(ref.fecha)} ${dispBadge(ref)}` : ''}</div>
-    <div class="m-body">${matTabs(POP.code, 'pop', POP.tab, false)}${matTabContent(POP.code, POP.tab, ref)}</div>
+    <div class="m-note">Stock total <b>${N(m.stock)}</b> (${esc(stockDesglose(m))}) · Fabricación planificada <b>${N(sum(m.fab, o => o.cant))}</b> · ${N(m.udPal)} UD/palet${ref ? ` · Necesidad <b>${ref.doc}-${ref.pos}</b> ${tipoChip(ref.tipo)} ${fd(ref.fecha)} ${dispBadge(ref)}` : ''}</div>
+    <div class="m-body">${matTabs(POP.code, 'pop', POP.tab)}${matTabContent(POP.code, POP.tab, ref)}</div>
     <div class="m-foot"><div class="grow"></div><button class="btn" data-act="close">Cerrar</button></div>`;
   $('#modalBg').classList.add('on');
 }
@@ -978,9 +1003,13 @@ function fillSelect(sel, opts, cur) {
 }
 function initFilters() {
   $('#fDesde').value = iso(S.desde); $('#fHasta').value = iso(S.hasta);
-  fillSelect($('#fPais'), [...new Set(NEEDS.map(n => n.pais))].sort().map(p => [p, p]), S.pais);
-  fillSelect($('#fAlm'), [...new Set(NEEDS.map(n => n.alm))].sort().map(a => [a, a]), S.alm);
-  const dests = [...new Map(NEEDS.map(n => [n.destKey, `${TIPO_TXT[n.tipo]} · ${n.destLabel}`])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const tn = NEEDS.filter(n => n.tipo === S.tipo);
+  if (!tn.some(n => n.pais === S.pais)) S.pais = '';
+  if (!tn.some(n => n.alm === S.alm)) S.alm = '';
+  if (!tn.some(n => n.destKey === S.dest)) S.dest = '';
+  fillSelect($('#fPais'), [...new Set(tn.map(n => n.pais))].sort().map(p => [p, p]), S.pais);
+  fillSelect($('#fAlm'), [...new Set(tn.map(n => n.alm))].sort().map(a => [a, a]), S.alm);
+  const dests = [...new Map(tn.map(n => [n.destKey, n.destLabel])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
   fillSelect($('#fDest'), dests, S.dest);
   $('#fMat').value = S.mat; $('#fDisp').checked = S.soloDisp; $('#fAsign').checked = S.verAsign;
   $$('#fTipo button').forEach(b => b.classList.toggle('on', b.dataset.v === S.tipo));
@@ -1009,11 +1038,16 @@ $('#fDest').addEventListener('change', e => { S.dest = e.target.value; renderNee
 $('#fMat').addEventListener('input', e => { S.mat = e.target.value; renderNeeds(); });
 $('#fDisp').addEventListener('change', e => { S.soloDisp = e.target.checked; renderNeeds(); });
 $('#fAsign').addEventListener('change', e => { S.verAsign = e.target.checked; renderNeeds(); });
-$('#fTipo').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.tipo = b.dataset.v; initFilters(); renderNeeds(); });
+$('#fTipo').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.dataset.v === S.tipo) return;
+  S.tipo = b.dataset.v;
+  if (S.sel.size) { S.sel.clear(); toast('Se ha quitado la selección: traslado y venta se planifican y cargan por separado.'); }
+  S.open.clear(); initFilters(); renderNeeds();
+});
 $('#fView').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.view = b.dataset.v; S.open.clear(); initFilters(); renderNeeds(); });
 $('#btnRefresh').addEventListener('click', () => { renderNeeds(); toast('Necesidades actualizadas.'); });
 $('#btnClear').addEventListener('click', () => {
-  Object.assign(S, { tipo: 'all', desde: D('14/12/2026'), hasta: D('17/01/2027'), pais: '', alm: '', dest: '', mat: '', soloDisp: false, verAsign: false });
+  Object.assign(S, { tipo: 'V', desde: D('14/12/2026'), hasta: D('17/01/2027'), pais: '', alm: '', dest: '', mat: '', soloDisp: false, verAsign: false });
   initFilters(); renderNeeds();
 });
 $('#btnGen').addEventListener('click', openNew);

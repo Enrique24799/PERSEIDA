@@ -77,20 +77,29 @@ estado vive en memoria (al recargar se reinicia).
 Une la pantalla de *necesidades de camiones de traslado*, el popup *Ver detalle* de necesidades de
 envío y el alta de camiones normales (*Nuevo* en la pantalla de camiones).
 
-- **Filtros:** fecha (solicitud / entrega), **Tipo** (Todos / Traslado / Venta), país, almacén,
-  destino / cliente, material, *Solo con disponibilidad* e *Incluir ya asignadas a camión*.
+- **Filtros:** fecha (solicitud / entrega), **Tipo** (Venta / Traslado, *Venta* por defecto; sin
+  opción *Todos*), país, almacén y destino / cliente (sus listas dependen del tipo), material,
+  *Solo con disponibilidad* e *Incluir ya asignadas a camión*. Al cambiar de tipo se quita la
+  selección.
 - **Dos vistas:**
-  - **Por material:** una fila por material con columnas separadas de *Traslado* (solicitudes, UD,
-    palets, 1.ª solicitud) y *Venta* (pedidos, UD, palets, 1.ª entrega), previsión, stock,
-    fabricación y cobertura. Al desplegar: pestañas *Necesidades* (líneas de traslado y de venta
-    juntas, con chip de tipo), *Previsión*, *Fabricación planificada*, *Faltas* y *Pedidos de compra*
+  - **Por material:** una fila por material con las necesidades del tipo elegido (pedidos o
+    solicitudes, UD, palets, 1.ª fecha), la *Demanda* del otro tipo como contexto (UD traslado o
+    UD pedidos) y la previsión, **Stock total** del material (suma de almacenes; el desglose sale
+    al pasar el ratón), fabricación y cobertura. Al desplegar: pestañas *Pedidos de venta* /
+    *Necesidades de traslado*, *Previsión*, *Fabricación planificada*, *Faltas* y *Pedidos de compra*
     (lo que antes estaba en el popup *Ver detalle*).
   - **Por destino:** una fila por cliente (venta) o país · centro/almacén (traslado), con nº de
     líneas, palets pendientes y camiones estimados (33 palets/camión). Sustituye a la búsqueda por
     cliente del alta de camiones.
 - **Disponibilidad por línea** con el mismo código de colores que hoy (stock verificado / fecha
-  disponible ≤ fecha / con faltas / fecha disponible > fecha). El stock y la fabricación se reparten
-  por fecha entre **todas** las necesidades, de traslado y de venta.
+  disponible ≤ fecha / con faltas / fecha disponible > fecha), más:
+  - **Verif. disp.:** stock total + fabricación terminada hasta la fecha de la necesidad, menos lo
+    ya reservado por las necesidades anteriores.
+  - **Faltante UD** = Verif. disp. − cantidad de la necesidad (rojo si falta, verde si cubre) y
+    **Faltante pal.** (palets que faltan, redondeados hacia arriba, o palets completos que sobran).
+
+  El stock y la fabricación se reparten por fecha entre **todas** las necesidades, de traslado y de
+  venta, aunque en pantalla se vea solo un tipo.
 - **Selección** de líneas (o de un material/destino completo) → **Generar camión**: modal con la
   fecha del camión, agrupación (*un camión por destino/cliente* o *un camión por tipo*), división
   automática si se superan 33 palets, datos del transporte (tipo de camión, coste, muelle,
