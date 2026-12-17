@@ -485,7 +485,6 @@
         <button class="rbtn" data-act="Liberar Orden de Fabricación"><span class="ic">📂</span><span class="lb">Liberar Orden de Fabricación</span></button>
         <button class="rbtn" data-act="Crear Orden de Envasado"><span class="ic">📋</span><span class="lb">Crear Orden de Envasado</span></button>
         <button class="rbtn" data-act="Liberar Orden de Envasado"><span class="ic">📤</span><span class="lb">Liberar Orden de Envasado</span></button>
-        <button class="rbtn" data-act="Crear Orden de Reproceso"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Crear Orden de Reproceso</span></button>
         <button class="rbtn" data-act="Liberar Orden de Reproceso"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Liberar Orden de Reproceso</span></button>
         <button class="rbtn sm" data-act="Anular"><span class="ic" style="color:#d9534f">⊘</span><span class="lb">Anular</span></button>
         <button class="rbtn sm" data-act="Baja"><span class="ic" style="color:#d9534f">🗑</span><span class="lb">Baja</span></button>
@@ -627,13 +626,13 @@
         <div class="rtitle">Tipo de Necesidad</div>
       </div>
 
-      <!-- Operaciones (como GPP) + Generar Línea Reproceso -->
+      <!-- Operaciones (como GPP) + Crear Orden Reproceso -->
       <div class="rgroup" style="border-right:none">
         <div class="rbody">
           <button class="rbtn" data-necop="Detalle"><span class="ic">🗂</span><span class="lb">Detalle</span></button>
           <button class="rbtn" data-necop="Crear Fabricación"><span class="ic">🏭</span><span class="lb">Crear Fabricación</span></button>
           <button class="rbtn" data-necop="Crear Fabricación Futura"><span class="ic">📅</span><span class="lb">Crear Fabricación Futura</span></button>
-          <button class="rbtn" data-necop="rep" id="necCrear"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Generar Línea Reproceso</span></button>
+          <button class="rbtn" data-necop="rep" id="necCrear"><span class="ic" style="color:#c0392b">♻</span><span class="lb">Crear Orden Reproceso</span></button>
         </div>
         <div class="rtitle">Operaciones</div>
       </div>
@@ -742,7 +741,7 @@
   <div class="modal wide">
     <div class="mhead teal">
       <span>🧭</span>
-      <span>Operaciones y componentes de la hoja de ruta — línea de reproceso</span>
+      <span>Operaciones y componentes de la hoja de ruta — orden de reproceso</span>
       <span class="x" id="opsClose">✕</span>
     </div>
     <div class="msub" id="opsSub"></div>
@@ -767,7 +766,7 @@
     </div>
     <div class="mfoot">
       <button id="opsCancel">Cancelar</button>
-      <button id="opsOk" class="primary">Generar línea</button>
+      <button id="opsOk" class="primary">Crear orden de reproceso</button>
     </div>
   </div>
 </div>
@@ -1081,7 +1080,7 @@ function coincide(r){
   return true;
 }
 
-const REP_LBL = { need:'Línea reproceso', creada:'Orden creada', liberada:'Orden liberada' };
+const REP_LBL = { creada:'Orden creada', liberada:'Orden liberada' };
 function procContent(r){
   if (r.tipo === 'reproceso'){
     const cls = r.repState === 'creada' ? 'creada' : (r.repState === 'liberada' ? 'liberada' : '');
@@ -1167,7 +1166,6 @@ document.addEventListener('click', e => {
   const n = seleccion.size;
   if (act === 'Refrescar'){ seleccion.clear(); render(); toast('Datos refrescados'); return; }
   if (['Column Chooser','Export to'].includes(act)){ toast(act + ' (demo)'); return; }
-  if (act === 'Crear Orden de Reproceso'){ crearOrdenReproceso(); return; }
   if (act === 'Liberar Orden de Reproceso'){ liberarOrdenReproceso(); return; }
   if (n === 0 && !['Crear Orden de Fabricación','Crear Orden de Envasado','Alta'].includes(act)){
     toast('Seleccione al menos una orden para «' + act + '»', 'warn'); return;
@@ -1221,7 +1219,7 @@ function abrirOrdenes(e){
     `<b>${nFab}</b> orden(es) en marcha / planificada(s)` +
     (nRep ? ` &nbsp;·&nbsp; <b>${nRep}</b> de reproceso` : '') + '<br>' +
     (puedeEncadenar
-      ? `Lote seleccionado <b>${loteTxt}</b>: pulse <b>♻ Generar línea a continuación</b> en la orden tras la que quiere el reproceso.`
+      ? `Lote seleccionado <b>${loteTxt}</b>: pulse <b>♻ Crear orden a continuación</b> en la orden tras la que quiere el reproceso.`
       : `Para encadenar un reproceso, marque antes los motivos de <b>un único lote</b> de este material.`);
   $('#ordBody').innerHTML = e.ordenes.length
     ? e.ordenes.map((o, k) => {
@@ -1236,7 +1234,7 @@ function abrirOrdenes(e){
           <td class="mono">${d.fin || '—'}</td>
           <td class="n">${nf0(o.cant)}</td>
           <td>${rep ? '' : `<button class="abtn" data-tras="${k}" ${puedeEncadenar ? '' : 'disabled'}
-                title="Generar la línea de reproceso a continuación de esta orden, en la misma línea">♻ Generar línea a continuación</button>`}</td>
+                title="Crear la orden de reproceso a continuación de esta orden, en la misma línea">♻ Crear orden a continuación</button>`}</td>
         </tr>`;
       }).join('')
     : `<tr><td colspan="7" style="text-align:center;color:#8494a6;padding:16px">Sin órdenes en marcha ni planificadas.</td></tr>`;
@@ -1260,36 +1258,22 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape'){ cerrarBloqu
    La orden se CREA desde «Necesidades Reproceso»; en Control de Producción
    solo se LIBERA.
    =================================================================== */
-/* Crear la orden: asigna nº de orden y calcula inicio y fin. Inicio = fin de la
-   orden anterior de la secuencia (la orden de fabricación tras la que se encadenó,
-   o el reproceso anterior ya creado); sin encadenar = fin de la última orden del
+/* Fechas de la orden de reproceso según su posición en la secuencia de Control:
+   inicio = fin de la orden anterior (la de fabricación tras la que se encadenó, o el
+   reproceso anterior encadenado a ella); sin encadenar = fin de la última orden del
    puesto. Fin = inicio + duración estimada. */
-function crearOrdenReproceso(){
-  const objetivo = [...seleccion].sort((a, b) => a - b).map(i => ROWS[i])
-    .filter(r => r && r.tipo === 'reproceso' && r.repState === 'need');
-  if (!objetivo.length){
-    toast('Seleccione líneas de reproceso (sin orden) para crear su orden', 'warn');
-    return;
+function fechasReproceso(r){
+  let inicio = null;
+  if (r.trasRow){
+    for (let k = ROWS.indexOf(r) - 1; k >= 0 && !inicio; k--) inicio = parseFecha(ROWS[k].fin);
+  } else {
+    const fines = ROWS.filter(x => x !== r && x.linea === r.puesto && x.fin).map(x => parseFecha(x.fin));
+    const todos = fines.length ? fines : ROWS.filter(x => x !== r && x.fin).map(x => parseFecha(x.fin));
+    inicio = todos.length ? new Date(Math.max(...todos)) : new Date();
   }
-  const creadas = [];
-  objetivo.forEach(r => {
-    let inicio = null;
-    if (r.trasRow){
-      for (let k = ROWS.indexOf(r) - 1; k >= 0 && !inicio; k--) inicio = parseFecha(ROWS[k].fin);
-    } else {
-      const fines = ROWS.filter(x => x !== r && x.linea === r.puesto && x.fin).map(x => parseFecha(x.fin));
-      const todos = fines.length ? fines : ROWS.filter(x => x.fin).map(x => parseFecha(x.fin));
-      inicio = todos.length ? new Date(Math.max(...todos)) : new Date();
-    }
-    r.oenv = String(++repSeq);
-    r.repState = 'creada';
-    r.ini = fmtFecha(inicio);
-    r.fin = fmtFecha(new Date(inicio.getTime() +
-              duracionReprocesoMin(r.plan, (r.operaciones || []).length) * 60000));
-    creadas.push(r.oenv);
-  });
-  render();
-  toast(`Orden(es) de reproceso creada(s): ${creadas.join(', ')} · inicio y fin calculados`);
+  r.ini = fmtFecha(inicio);
+  r.fin = fmtFecha(new Date(inicio.getTime() +
+            duracionReprocesoMin(r.plan, (r.operaciones || []).length) * 60000));
 }
 
 function liberarOrdenReproceso(){
@@ -1349,11 +1333,15 @@ function trasSeleccionada(){
 }
 function actualizarNotaTras(){
   const o = trasSeleccionada();
+  // si ya hay reprocesos encadenados a esa orden, la nueva va detrás del último
+  let ult = o ? o.row : null, idx = o ? ROWS.indexOf(o.row) : -1;
+  while (o && ROWS[idx + 1] && ROWS[idx + 1].trasRow === o.row) ult = ROWS[++idx];
   $('#opsTrasNote').textContent = o
-    ? `La línea se genera en ${o.linea} a continuación de ${o.orden}, sin cambio de formato.` +
-      (o.linea !== opsCtx.puesto ? ` Sustituye al puesto del material (${opsCtx.puesto}).` : '') +
-      ` La orden, con su inicio y fin, se crea en Control de Producción.`
-    : `La línea se genera en ${opsCtx.puesto} sin encadenar; la orden y sus fechas se crean en Control de Producción.`;
+    ? `La orden se planifica en ${o.linea} a continuación de ${o.orden}` +
+      (ult !== o.row ? ` y del reproceso ${ult.oenv}` : '') +
+      ` (inicio ${ult.fin}), sin cambio de formato.` +
+      (o.linea !== opsCtx.puesto ? ` Sustituye al puesto del material (${opsCtx.puesto}).` : '')
+    : `La orden se planifica en ${opsCtx.puesto} sin encadenar, tras la última orden del puesto.`;
 }
 $('#opsTras').addEventListener('change', actualizarNotaTras);
 
@@ -1435,9 +1423,10 @@ function renderOperaciones(){
   $('#opsChkAll').checked = opsRuta.every(o => opsSelOp.has(o.id));
 }
 
-/* Confirmar: GENERA LA LÍNEA de reproceso en Control de Producción (sin nº de
-   orden ni fechas), con su lote, en el puesto elegido y, si se ha encadenado,
-   justo detrás de la orden de fabricación. La orden se crea después en Control. */
+/* Confirmar: CREA LA ORDEN de reproceso (nº de orden + operaciones y componentes
+   de la hoja de ruta) y la inserta en Control de Producción con su lote, en el
+   puesto elegido y, si se ha encadenado, justo detrás de la orden de fabricación;
+   inicio y fin se calculan según esa posición. En Control solo se libera. */
 function confirmarOperaciones(){
   if (!opsSelOp.size){ toast('Marque al menos una operación de la hoja de ruta', 'warn'); return; }
   const ctx = opsCtx, e = ctx.nec;
@@ -1457,9 +1446,9 @@ function confirmarOperaciones(){
   }
 
   const row = {
-    tipo: 'reproceso', repState: 'need',
+    tipo: 'reproceso', repState: 'creada',
     est: 'wait', semi: false,
-    ofab: '', cfab: 0, oenv: '',
+    ofab: '', cfab: 0, oenv: String(++repSeq),
     ini: '', fin: '', lote: ctx.lote,
     mat: e.mat, rot: '', brk: false,
     nom: e.nom, fmt: e.fmt, granel: 0,
@@ -1471,6 +1460,7 @@ function confirmarOperaciones(){
     tras: tras ? tras.orden : '', trasRow: tras ? tras.row : null,
   };
   ROWS.splice(pos, 0, row);
+  fechasReproceso(row);
 
   // reflejarlo en el desglose Planificado del material, justo detrás de su orden
   const entrada = { linea: puesto, est: 'rep', cant: ctx.cant, lote: ctx.lote, row };
@@ -1480,7 +1470,7 @@ function confirmarOperaciones(){
     e.ordenes.splice(k + 1, 0, entrada);
   } else e.ordenes.push(entrada);
 
-  // los motivos quedan cubiertos por la línea (no se pueden volver a seleccionar)
+  // los motivos quedan cubiertos por la orden (no se pueden volver a seleccionar)
   ctx.motivos.forEach(m => { m.ref.repRow = row; });
 
   seleccion.clear();          // los índices de ROWS se desplazan al insertar
@@ -1488,10 +1478,11 @@ function confirmarOperaciones(){
   cerrarOperaciones();
   necRender();
   cambiarVista('control');
-  seleccion.add(ROWS.indexOf(row));   // queda seleccionada, lista para «Crear Orden de Reproceso»
+  seleccion.add(ROWS.indexOf(row));   // queda seleccionada, lista para «Liberar Orden de Reproceso»
   render();
-  toast(`Línea de reproceso generada · lote ${ctx.lote} · ${nf0(ctx.cant)} ud. · ` +
-        `${operaciones.length} op. / ${nComp} comp. · ${puesto}` + (tras ? ` · tras ${tras.orden}` : ''));
+  toast(`Orden de reproceso ${row.oenv} creada · lote ${ctx.lote} · ${nf0(ctx.cant)} ud. · ` +
+        `${operaciones.length} op. / ${nComp} comp. · ${puesto} · ${row.ini} → ${row.fin}` +
+        (tras ? ` · tras ${tras.orden}` : ''));
 }
 
 function cerrarOperaciones(){
@@ -1783,7 +1774,7 @@ function necRender(){
         const ops = MOTIVO_REPROCESO[m.motivo];
         const chip = ops === undefined ? `<span class="opchip no">no reprocesable</span>`
                    : `<span class="opchip">→ ${ops.length ? ops.join(' + ') : 'según hoja de ruta'}</span>`;
-        const repTxt = m.repRow ? (m.repRow.oenv || 'línea sin orden') : '';
+        const repTxt = m.repRow ? m.repRow.oenv : '';
         html += `<tr class="motrow ${s ? 'sel' : ''} ${m.repRow ? 'done' : ''}">
           <td class="exp"><span class="expbtn" data-expmot="${mk}">${expO ? '▼' : '▶'}</span></td>
           <td class="chk"><input type="checkbox" data-motchk="${mk}" ${s ? 'checked' : ''}
@@ -1816,7 +1807,7 @@ function necRender(){
   tb.querySelectorAll('input[data-lotechk]').forEach(cb => cb.addEventListener('change', e => {
     const [i, l] = e.target.dataset.lotechk.split(':').map(Number);
     motivosVis(NECMAT[i].lotes[l]).forEach(({ m, j }) => {
-      if (m.repRow) return;                                 // ya en una línea de reproceso
+      if (m.repRow) return;                                 // ya en una orden de reproceso
       if (e.target.checked) necSel.add(kMot(i, l, j)); else necSel.delete(kMot(i, l, j));
     });
     necRender();
@@ -1852,7 +1843,7 @@ function necRender(){
 
   const lotesSel = lotesSeleccionados();
   const sumaTotal = NECMAT.reduce((s, e, i) => s + sumSelMat(i), 0);
-  const avisoLotes = lotesSel.length > 1 ? `  ·  ⚠ ${lotesSel.length} lotes seleccionados (una línea de reproceso solo puede llevar 1)` : '';
+  const avisoLotes = lotesSel.length > 1 ? `  ·  ⚠ ${lotesSel.length} lotes seleccionados (una orden de reproceso solo puede llevar 1)` : '';
   $('#necCount').textContent =
     `Necesidades: ${filas.filter(f => f.tipo !== 'REP').length}  ·  Reproceso: ${filas.filter(f => f.tipo === 'REP').length}` +
     `  ·  Seleccionadas: ${necDSel.size}  ·  Motivos: ${necSel.size}  ·  Cant. a reprocesar: ${nf0(sumaTotal)}${avisoLotes}`;
@@ -1865,7 +1856,7 @@ function necToast(msg, tipo){
   $('#necDot').style.background = tipo === 'warn' ? '#e0a800' : (tipo === 'bad' ? '#d9534f' : '#27ae60');
 }
 
-/* Generar la LÍNEA de reproceso: valida un único lote y abre el pop-up de
+/* Crear la ORDEN de reproceso: valida un único lote y abre el pop-up de
    operaciones / componentes de la hoja de ruta. */
 function necCrearOrden(tras){
   if (!(tras && tras.row)) tras = null;      // llamado desde el botón: sin orden destino
@@ -1874,7 +1865,7 @@ function necCrearOrden(tras){
     necToast('Despliegue una necesidad ♻ REPROCESO y marque los motivos del lote a reprocesar', 'warn'); return;
   }
   if (lotesSel.length > 1){
-    necToast(`Una línea de reproceso solo puede llevar UN lote (hay ${lotesSel.length} seleccionados)`, 'bad');
+    necToast(`Una orden de reproceso solo puede llevar UN lote (hay ${lotesSel.length} seleccionados)`, 'bad');
     return;
   }
   const { i, l } = lotesSel[0];
@@ -1894,7 +1885,7 @@ document.querySelectorAll('[data-necop]').forEach(b => b.addEventListener('click
   const op = b.dataset.necop;
   if (op === 'rep'){ necCrearOrden(); return; }
   if (!necDSel.size){
-    necToast(necSel.size ? `«${op}» es para necesidades MTS / MTO; para reproceso use «Generar Línea Reproceso»`
+    necToast(necSel.size ? `«${op}» es para necesidades MTS / MTO; para reproceso use «Crear Orden Reproceso»`
                          : `Seleccione al menos una necesidad para «${op}»`, 'warn');
     return;
   }

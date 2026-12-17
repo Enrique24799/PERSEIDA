@@ -76,7 +76,7 @@ otra pantalla de necesidades.
   puesto + *Todos*, y *Detalle / Crear Fabricación / Crear Fabricación Futura* (estos son demo).
 - **Nuevo — Tipo de Necesidad:** *Todas · MTS · MTO · ♻ Reproceso* (con contadores) y
   *Solo motivos reprocesables*.
-- **Nuevo — Generar Línea Reproceso** en Operaciones.
+- **Nuevo — Crear Orden Reproceso** en Operaciones.
 - **Rejilla:** columnas de GPP + columnas nuevas (marcadas con ★): *Tipo Necesidad*, *Planificado*,
   *Fecha / Línea 1ª Planif.*, *Stock Bloqueado* y *Cant. a Reprocesar*. Por material salen sus filas
   MTS/MTO y, detrás, una fila **♻ REPROCESO** (cantidad = stock bloqueado reprocesable pendiente) que
@@ -85,15 +85,17 @@ otra pantalla de necesidades.
 - **Motivos reprocesables:** maestro de ejemplo `MOTIVO_REPROCESO` (motivo → operación que falta, p. ej.
   *SIN ETIQUETA → ETIQUETADO*). Los demás (cuarentenas, KO calidad, robo, recuento…) se ocultan salvo
   que se desactive *Solo motivos reprocesables*.
-- **Flujo de reproceso:** se marcan los motivos de **un único lote** → *Generar Línea Reproceso* →
-  operaciones y componentes de la hoja de ruta (**vienen todos sin marcar**; se marcan a mano) +
-  **Encadenar** tras una orden de fabricación del
-  material (misma línea, sin cambio de formato; también desde *Planificado* con *♻ Generar línea a
-  continuación*) → se genera una **línea en Control de Producción sin orden ni fechas**.
-- **Control de Producción → Crear Orden de Reproceso:** asigna el nº de orden y **calcula inicio y fin**
-  (inicio = fin de la orden anterior de la secuencia; sin encadenar = fin de la última orden del
-  puesto). Después, *Liberar Orden de Reproceso*. Estados: *Línea reproceso → Orden creada → Orden
-  liberada*. Los motivos incluidos quedan marcados y no se pueden volver a seleccionar.
+- **Flujo de reproceso (la orden se crea en Necesidades):** se marcan los motivos de **un único lote** →
+  *Crear Orden Reproceso* → se marcan a mano las operaciones y componentes de la hoja de ruta (**vienen
+  todos sin marcar**) y se elige **Encadenar** tras una orden de fabricación del material (misma línea,
+  sin cambio de formato; también desde *Planificado* con *♻ Crear orden a continuación*) → se **crea la
+  orden** (nº de orden + operaciones informadas) y se inserta en *Control de Producción* en esa
+  posición, con **inicio y fin calculados**: inicio = fin de la orden anterior de la secuencia (la de
+  fabricación o el último reproceso encadenado a ella); sin encadenar = fin de la última orden del
+  puesto; fin = inicio + duración estimada.
+- **Control de Producción:** la orden de reproceso solo se **libera** (*Liberar Orden de Reproceso*).
+  Estados: *Orden creada → Orden liberada*. Los motivos incluidos quedan marcados con el nº de orden y
+  no se pueden volver a seleccionar.
 
 Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de GPP; las de los
 materiales de Control de Producción, el stock bloqueado, las hojas de ruta, el reparto mensual de la
