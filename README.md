@@ -4,7 +4,8 @@ Visores HTML **autocontenidos** (sin dependencias externas, se abren directament
 
 - `gantt-tiempo-cambio.html` — Gantt de tiempos de cambio por línea.
 - `OUTPUT_PANTALLA_VENTAS.html` — Pantalla de ventas con la propuesta de carga de camiones.
-- `GESTION_DE_ENVASADOS.html` — Control de Producción + Necesidades (MTS / MTO / Reproceso y apartado Sopladora).
+- `GESTION_DE_ENVASADOS.html` — Control de Producción + Necesidades (MTS / MTO / Reproceso).
+- `SOPLADORA.html` — Control de Producción del puesto SOPLADORA + Necesidades de la sopladora (boceto).
 
 ## `gantt-tiempo-cambio.html` — Gantt de tiempo de cambio (líneas internas)
 
@@ -112,34 +113,35 @@ Datos: las filas MTS/MTO de los materiales `70910xxx` son las de la captura de G
 de Control de Producción, detalle de forecast / stock, stock bloqueado, hojas de ruta) son **de
 ejemplo**: la pantalla es un diseño de funcionamiento.
 
-### Apartado **Sopladora** (boceto)
+## `SOPLADORA.html` — Sopladora (boceto)
 
-La sopladora es una máquina nueva que sopla **botellas**, que son **componentes** de otros materiales.
-Sus necesidades van en la **misma pantalla de Necesidades**, en un **apartado propio** (selector
-*Apartado: 📦 Envasado · 🫙 Sopladora* en la cinta) con **sus propias columnas**. El boceto supone que
-estos componentes van **por previsión**.
+La sopladora es una máquina nueva que sopla **botellas**, que son **componentes** de otros materiales
+(se pueden fabricar y comprar). Boceto suponiendo que van **por previsión**; datos de ejemplo.
 
-- **Cinta:** comparte las fechas *Inicio / Final*, la búsqueda y *Stock Crítico* (aquí filtra los
-  componentes con necesidad neta o con rotura). Filtro propio **Aprovisionamiento** (*Todos · Fabricar ·
-  Comprar*) y operaciones propias: *Detalle*, **Crear Orden Soplado** y *Solicitar Compra* (demo).
-- **Columnas (una fila por botella):** Material, Descripción, Aprovisionamiento (*Fabricar / Comprar*,
-  *Fabricar* o *Comprar*), Puesto, Grupo Planif, Stock Libre, Stock Seguridad, **Previsión**,
-  **Nec. Órdenes Lanzadas**, **Fecha 1ª Necesidad**, **Compras Pendientes**, **Fecha 1ª Entrega**,
-  **Soplado Planificado**, **Necesidad Neta** y **Fecha Rotura**.
-- **Rango de fechas:** previsión con fecha en el rango; órdenes lanzadas con **fecha de inicio** en el
-  rango; pedidos de compra abiertos con entrega hasta la fecha final (los retrasados siguen pendientes);
-  órdenes de soplado que terminan en el rango.
-- **Necesidad neta** = máx(Previsión; Nec. órdenes) + Stock seguridad − Stock libre − Compras
-  pendientes − Soplado planificado (las órdenes consumen la previsión, no se suman).
-- **Fecha rotura:** primera fecha en que el **stock proyectado** (stock libre − necesidades de las
-  órdenes en su fecha de inicio + entradas de compra y de soplado) queda por debajo de 0. Puede haber
-  rotura con necesidad neta 0 si las entradas llegan tarde.
-- **Detalle al desplegar:** *Previsión* (como GPP), *Órdenes lanzadas que generan necesidad* (Orden,
-  Material, Descripción, Línea, Estado, **Fecha Inicio = fecha de necesidad**, Cantidad), *Pedidos de
-  compra abiertos* (Pedido, Pos., **Proveedor**, Cant. Pedida, **Cant. Pendiente**, **Fecha Entrega**,
-  marcando los retrasados), *Órdenes de soplado* y *Stock proyectado*.
-- **Crear Orden Soplado:** una orden por componente marcado (los de solo compra no se incluyen), con la
-  necesidad neta como cantidad propuesta (editable), al final de la sopladora y con la duración según su
-  velocidad (4.000 ud/h en el boceto). Al crearla, la necesidad neta se recalcula.
+**Pestaña Control de Producción** — la misma cinta que Envasado, solo con el puesto **SOPLADORA**, y el
+botón nuevo **Liberar Orden de Soplado** (*Orden creada → Orden liberada*). Columnas como en Envasado:
+*Ord.Fab.Sap* = orden de soplado, *Mat.Fabricacion* = preforma, *Stock Granel* = stock de la preforma y
+*Fecha Rotura* = rotura sin entradas de la botella (en rojo si es anterior al fin de la orden).
 
-Datos de la sopladora: todos **de ejemplo**. Dudas abiertas en `DUDAS_SOPLADORA.md`.
+**Pestaña Necesidades Sopladora** — fechas *Inicio / Final*, *Stock Crítico* (solo botellas con
+necesidad neta o rotura), búsqueda, *Detalle* y **Crear Orden Soplado**. Una fila por botella:
+
+- Material, Descripción, Puesto, Grupo Planif, Stock Libre, Stock Seguridad.
+- **Previsión** (fecha en el rango), **Nec. Órdenes Lanzadas** = reservas de las órdenes de envasado con
+  **fecha de inicio** en el rango, **Fecha 1ª Necesidad**.
+- **Compras Pendientes** (pedidos abiertos con entrega hasta la fecha final; los retrasados siguen
+  pendientes) y **Fecha 1ª Entrega**; **Soplado Planificado** (pendiente de las órdenes de soplado
+  lanzadas que terminan en el rango).
+- **Necesidad Neta** = máx(Previsión; Nec. órdenes) + Stock seguridad − Stock libre − Compras − Soplado.
+- **Fecha Rotura sin Entradas:** primera fecha en que *stock libre − reservas de órdenes* queda por
+  debajo del *stock de seguridad*.
+- **Fecha Rotura con Entradas:** igual, sumando las **órdenes de soplado lanzadas** (en su fecha de fin)
+  y los **pedidos de compra** (en su fecha de entrega; los retrasados, hoy).
+- **Detalle al desplegar:** *Previsión*, *Órdenes lanzadas que generan necesidad* (con **Fecha Inicio =
+  fecha de necesidad**), *Pedidos de compra abiertos* (**Proveedor**, **Cant. Pendiente**, **Fecha
+  Entrega**) y *Órdenes de soplado lanzadas*.
+- **Crear Orden Soplado:** una orden por botella marcada, con la necesidad neta como cantidad
+  (editable). Se planifican **al final de la SOPLADORA**, una tras otra (cambio de 45 min, 2.500 ud/h en
+  el boceto), y se crean en Control de Producción con sus fechas, donde se liberan.
+
+Dudas abiertas en `DUDAS_SOPLADORA.md`.

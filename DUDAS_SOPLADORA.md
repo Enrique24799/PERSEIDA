@@ -1,6 +1,6 @@
 # Dudas y decisiones — Necesidades de la Sopladora
 
-Boceto en `GESTION_DE_ENVASADOS.html` (pestaña Necesidades → Apartado **Sopladora**). Datos de ejemplo.
+Boceto en `SOPLADORA.html` (Control de Producción del puesto SOPLADORA + Necesidades Sopladora). Datos de ejemplo.
 
 ## Dudas abiertas
 
@@ -12,16 +12,25 @@ Boceto en `GESTION_DE_ENVASADOS.html` (pestaña Necesidades → Apartado **Sopla
    margen (horas o días antes) para tener la botella a pie de línea?
 4. **Stock de seguridad:** ¿se mantiene para las botellas y suma a la necesidad neta?
 5. **Fabricar o comprar:** cuando un material se puede fabricar y comprar, ¿hay una preferencia o la
-   decide el planificador? ¿Lo de *Solicitar Compra* se hace en GPP o en SAP?
-6. **Velocidad de la sopladora** y si habrá una o varias máquinas (el boceto usa *SOPLADORA 1* a
-   4.000 ud/h). ¿Las órdenes de soplado van a Control de Producción como otra línea?
+   decide el planificador? (La pantalla no distingue: muestra las compras abiertas y deja crear soplado.)
+6. **Velocidad de la sopladora y cambios de formato:** el boceto usa 2.500 ud/h y 45 min de cambio entre
+   órdenes. ¿Velocidad por botella? ¿Habrá una o varias máquinas?
 7. **Relación botella ↔ material:** ahora 1 botella por unidad envasada; confirmar que sale de la lista
    de materiales (componente de la operación de llenado).
 
+8. **Columnas de Control para soplado:** se han reutilizado *Mat.Fabricacion* para la preforma, *Stock
+   Granel* para su stock y *Fecha Rotura* para la rotura sin entradas de la botella. Confirmar.
+
 ## Decisiones tomadas
 
-- Las necesidades de la sopladora van en la **pantalla de Necesidades**, en un **apartado propio** con
-  sus propias columnas, no mezcladas con Envasado.
+- Fichero propio `SOPLADORA.html`: Control de Producción **solo con el puesto SOPLADORA** (misma cinta) y
+  la pestaña **Necesidades Sopladora** con sus propias columnas.
+- Sin tipo de aprovisionamiento, sin *Solicitar Compra* y sin stock proyectado.
+- **Dos fechas de rotura**, contra el stock de seguridad: **sin entradas** (stock, stock de seguridad y
+  reservas de órdenes) y **con entradas** (además, órdenes de soplado lanzadas y pedidos de compra).
+- Las órdenes de soplado se **crean en Necesidades** con fechas calculadas al final de la SOPLADORA y se
+  **liberan en Control** (*Liberar Orden de Soplado*).
+
 - Filtros por **fecha de inicio y fin** de la cinta.
 - Se muestran las **órdenes lanzadas** que generan necesidad (con su fecha de inicio = fecha de necesidad)
   y los **pedidos de compra abiertos** (proveedor, cantidad pendiente y fecha de entrega).

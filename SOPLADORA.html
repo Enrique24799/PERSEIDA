@@ -1,0 +1,1150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Sopladora — Control de Producción y Necesidades</title>
+<style>
+  :root {
+    --border: #c9d3df;
+    --grid: #e9edf3;
+    --ink: #223040;
+    --ribbon-bg: #f3f6fb;
+    --ribbon-grad-1: #fbfdff;
+    --ribbon-grad-2: #e7eef7;
+    --head-bg: #f0f3f7;
+    --ok: #27ae60;
+    --warn: #e0a800;
+    --bad: #d9534f;
+    --run: #2f80ed;
+    --plan-cell: #bfe3f2;
+    --plan-head: #7fc4e0;
+    --fab-cell: #2f6fb8;
+    --sel: #cfe3fb;
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    font-family: "Segoe UI", Tahoma, system-ui, Arial, sans-serif;
+    color: var(--ink);
+    background: #dfe6ee;
+    font-size: 12px;
+  }
+
+  /* ===================== Ventana / pestaña ===================== */
+  .win {
+    display: flex; flex-direction: column;
+    height: 100vh;
+    background: #e8edf3;
+  }
+  .doctab {
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(180deg, #4a4f57, #3a3e45);
+    color: #eef1f4; padding: 5px 12px; font-size: 12px; font-weight: 600;
+  }
+  .doctab .tab {
+    display: inline-flex; align-items: center; gap: 7px;
+    background: linear-gradient(180deg, #565b63, #43474e);
+    border: 1px solid #2c2f34; border-radius: 4px 4px 0 0;
+    padding: 4px 12px;
+  }
+  .doctab .tab .close { opacity: .7; font-weight: 400; }
+  .doctab .dot { color: #6fb1ff; }
+
+  /* ===================== Cinta (ribbon) ===================== */
+  .ribbon-tabrow {
+    background: #eef2f7; border-bottom: 1px solid var(--border);
+    padding: 3px 8px 0;
+  }
+  .ribbon-tabrow .rtab {
+    display: inline-block; padding: 4px 16px; font-size: 12px; font-weight: 600;
+    color: #33475e; background: #fff;
+    border: 1px solid var(--border); border-bottom: none;
+    border-radius: 5px 5px 0 0;
+  }
+  .ribbon {
+    display: flex; align-items: stretch; gap: 0;
+    background: linear-gradient(180deg, var(--ribbon-grad-1), var(--ribbon-grad-2));
+    border-bottom: 1px solid var(--border);
+    padding: 6px 4px 2px;
+    overflow-x: auto;
+  }
+  .rgroup {
+    display: flex; flex-direction: column;
+    padding: 0 8px 2px;
+    border-right: 1px solid #d6deea;
+  }
+  .rgroup > .rbody {
+    display: flex; align-items: flex-start; gap: 2px; flex: 1;
+    padding: 4px 0 2px;
+  }
+  .rgroup > .rtitle {
+    text-align: center; font-size: 11px; color: #5f7086; padding-top: 3px;
+  }
+
+  /* opciones de búsqueda (columna izquierda con selector + toggles) */
+  .searchopts { display: flex; align-items: center; gap: 12px; }
+  .lineSel { display: flex; flex-direction: column; gap: 3px; }
+  .lineSel select {
+    font-size: 13px; padding: 5px 8px; width: 150px;
+    border: 1px solid #a9b8cb; border-radius: 3px; background: #fff;
+  }
+  .refresh-btn {
+    width: 34px; height: 34px; border-radius: 50%;
+    border: 1px solid #a9b8cb; background: radial-gradient(circle at 40% 35%, #fff, #dce7f3);
+    cursor: pointer; font-size: 17px; color: #3a6ea5; line-height: 1;
+  }
+  .refresh-btn:hover { background: radial-gradient(circle at 40% 35%, #fff, #cfe0f2); }
+  .toggles { display: flex; flex-direction: column; gap: 8px; }
+  .toggle { display: flex; align-items: center; gap: 8px; font-size: 12px; cursor: pointer; }
+  .switch {
+    position: relative; width: 34px; height: 16px; border-radius: 9px;
+    background: #c3ccd7; transition: background .15s; flex: none;
+  }
+  .switch::after {
+    content: ""; position: absolute; top: 2px; left: 2px;
+    width: 12px; height: 12px; border-radius: 50%; background: #fff; transition: left .15s;
+  }
+  .toggle input { display: none; }
+  .toggle input:checked + .switch { background: #4a90d9; }
+  .toggle input:checked + .switch::after { left: 20px; }
+
+  /* botones grandes de cinta */
+  .rbtn {
+    display: inline-flex; flex-direction: column; align-items: center; gap: 3px;
+    width: 62px; min-height: 62px; padding: 5px 3px;
+    border: 1px solid transparent; border-radius: 4px; background: transparent;
+    cursor: pointer; text-align: center; color: #2c3a4b;
+  }
+  .rbtn:hover { background: #dce9f8; border-color: #a9c6ea; }
+  .rbtn:active { background: #c9ddf3; }
+  .rbtn .ic {
+    font-size: 22px; line-height: 1; height: 26px; display: flex; align-items: center;
+  }
+  .rbtn .lb { font-size: 10.5px; line-height: 1.05; }
+  .rbtn.sm { width: 58px; }
+
+  /* ===================== Barra de acciones (bajo cinta) ===================== */
+  .subbar {
+    display: flex; align-items: center; gap: 14px;
+    background: #4b5058; color: #e7ebef;
+    padding: 5px 12px; font-size: 12px;
+  }
+  .subbar .item { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .subbar .item:hover { color: #fff; }
+  .subbar .warn-ic { color: #ffcf4d; }
+  .subbar .edit-ic { color: #cfe0f2; }
+  .subbar .spacer { flex: 1; }
+  .subbar .sep { width: 1px; height: 16px; background: #6a7078; }
+
+  /* ===================== Buscador ===================== */
+  .searchrow {
+    background: #f4f7fb; border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+  }
+  .searchrow input {
+    width: 320px; max-width: 60vw; font-size: 12px; padding: 6px 10px;
+    border: 1px solid #b9c6d6; border-radius: 4px; background: #fff;
+  }
+
+  /* ===================== Rejilla (grid) ===================== */
+  .gridwrap { flex: 1; overflow: auto; background: #fff; }
+  table.grid { border-collapse: collapse; width: 100%; font-size: 12px; white-space: nowrap; }
+  table.grid thead th {
+    position: sticky; top: 0; z-index: 6;
+    background: linear-gradient(180deg, #fbfcfe, var(--head-bg));
+    color: #35495f; font-weight: 600;
+    padding: 6px 8px; text-align: left;
+    border-right: 1px solid var(--border); border-bottom: 1px solid #b9c4d2;
+  }
+  table.grid thead th.plan {
+    background: linear-gradient(180deg, #a7d6ec, var(--plan-head)); color: #123;
+  }
+  table.grid thead th .sortglyph { color: #9aa8b8; font-size: 10px; margin-left: 4px; }
+  /* fila de filtros */
+  table.grid thead tr.filterrow th {
+    position: sticky; top: 27px; z-index: 5;
+    background: #eef2f7; padding: 3px 5px; border-bottom: 1px solid var(--border);
+  }
+  table.grid thead tr.filterrow input {
+    width: 100%; font-size: 11px; padding: 3px 5px;
+    border: 1px solid #cdd7e3; border-radius: 3px; background: #fff;
+  }
+  table.grid tbody td {
+    padding: 4px 8px; border-right: 1px solid var(--grid); border-bottom: 1px solid var(--grid);
+  }
+  table.grid tbody tr:nth-child(even) td { background: #f7f9fc; }
+  table.grid tbody tr:hover td { background: #eef5ff; }
+  table.grid tbody tr.rsel td { background: var(--sel) !important; }
+  td.mono { font-family: "Consolas", monospace; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  td.center { text-align: center; }
+  td.nom { white-space: normal; min-width: 200px; }
+
+  /* estatus icons */
+  .st { font-size: 15px; line-height: 1; }
+  .st.ok   { color: var(--ok); }
+  .st.run  { color: #556; }
+  .st.wait { color: var(--warn); }
+
+  /* celdas especiales */
+  td.rotura.brk { background: var(--bad) !important; color: #fff; font-weight: 600; text-align: center; }
+  td.planilla { background: var(--plan-cell); text-align: right; font-weight: 600; color: #0d3a4f; }
+  td.fabricada { background: var(--fab-cell); color: #fff; text-align: right; font-weight: 600; }
+  table.grid thead th.bloq { background: linear-gradient(180deg, #fbe6e6, #f4c9c9); color: #6b1414; }
+  td.bloq { text-align: right; }
+  td.bloq .lnk {
+    color: #c0392b; font-weight: 700; cursor: pointer;
+    border-bottom: 1px dotted #c0392b; font-variant-numeric: tabular-nums;
+  }
+  td.bloq .lnk:hover { color: #922; background: #fbe6e6; }
+  td.bloq .zero { color: #a9b3bf; }
+  tbody tr:hover td.planilla { background: #b0dcee; }
+  tbody tr:hover td.fabricada { background: #356fb0; }
+  td.ordfab { background: #fbe9d0; }
+  td.ordenv { background: #fdf3d6; }
+  tbody tr:nth-child(even) td.ordfab { background: #f7e2c4; }
+  tbody tr:nth-child(even) td.ordenv { background: #f9edc9; }
+
+  .chk { text-align: center; }
+  .chk input { transform: scale(1.05); }
+
+  /* ===================== Barra de estado ===================== */
+  .statusbar {
+    display: flex; align-items: center; gap: 10px;
+    background: #e6ebf1; border-top: 1px solid var(--border);
+    padding: 5px 12px; font-size: 11.5px; color: #45566a;
+  }
+  .statusbar .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); }
+  .statusbar .right { margin-left: auto; opacity: .8; }
+
+  /* toast */
+  .toast {
+    position: fixed; bottom: 42px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #2c3a4b; color: #fff; padding: 9px 16px; border-radius: 6px; font-size: 12px;
+    box-shadow: 0 8px 24px rgba(0,0,0,.28); opacity: 0; pointer-events: none;
+    transition: opacity .18s, transform .18s; z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ===================== Modal desglose stock bloqueado ===================== */
+  .overlay {
+    position: fixed; inset: 0; background: rgba(20,32,48,.45);
+    display: none; align-items: center; justify-content: center; z-index: 120;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #fff; width: 460px; max-width: 94vw; border-radius: 8px;
+    box-shadow: 0 14px 44px rgba(0,0,0,.34); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .modal .mhead {
+    background: linear-gradient(180deg, #c0392b, #a5281c); color: #fff;
+    padding: 10px 14px; font-size: 14px; font-weight: 600;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .modal .mhead .x { margin-left: auto; cursor: pointer; opacity: .85; font-weight: 400; }
+  .modal .msub {
+    padding: 8px 14px; font-size: 12px; color: #51637a;
+    background: #f7fafd; border-bottom: 1px solid var(--border);
+  }
+  .modal .msub b { color: var(--ink); }
+  .modal .mbody { max-height: 52vh; overflow: auto; }
+  table.dsg { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+  table.dsg th {
+    position: sticky; top: 0; background: #eef3f9; color: #41546a; text-align: left;
+    padding: 7px 12px; border-bottom: 1px solid #c4d0de; font-weight: 600;
+  }
+  table.dsg th.n, table.dsg td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.dsg td { padding: 6px 12px; border-bottom: 1px solid var(--grid); }
+  table.dsg tbody tr:hover td { background: #fbf2f2; }
+  table.dsg tfoot td {
+    padding: 8px 12px; border-top: 2px solid #c4d0de; font-weight: 700; color: #6b1414; background: #fbe6e6;
+  }
+  .modal .mfoot {
+    padding: 10px 14px; border-top: 1px solid var(--border);
+    display: flex; justify-content: flex-end; gap: 8px; background: #f7fafd;
+  }
+  .modal .mfoot button {
+    font-size: 12px; padding: 7px 16px; border-radius: 5px; cursor: pointer;
+    border: 1px solid #b9c6d6; background: #fff; color: var(--ink);
+  }
+  .modal .mfoot button.primary { background: #2f80ed; color: #fff; border-color: #2f80ed; font-weight: 600; }
+  .modal .mfoot button.primary:hover { background: #2b73d4; }
+
+  /* ===================== Pestañas / vistas ===================== */
+  .doctab .tab { cursor: pointer; opacity: .7; }
+  .doctab .tab.active { opacity: 1; background: linear-gradient(180deg, #61666e, #4b4f57); }
+  .doctab .tab:hover { opacity: 1; }
+  .view { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .view[hidden] { display: none; }
+
+  /* ===================== Necesidades Reproceso ===================== */
+  .nec-toolbar {
+    display: flex; align-items: center; gap: 8px;
+    background: linear-gradient(180deg, var(--ribbon-grad-1), var(--ribbon-grad-2));
+    border-bottom: 1px solid var(--border); padding: 7px 12px;
+  }
+  .nec-toolbar .sep { width: 1px; height: 20px; background: #cbd6e2; }
+  .nec-toolbar .spacer { flex: 1; }
+  .nec-toolbar #necSearch {
+    width: 240px; max-width: 40vw; font-size: 12px; padding: 6px 9px;
+    border: 1px solid #b9c6d6; border-radius: 4px;
+  }
+  .nbtn {
+    font-size: 12px; padding: 6px 12px; border-radius: 4px; cursor: pointer;
+    border: 1px solid #b9c6d6; background: #fff; color: var(--ink);
+  }
+  .nbtn:hover { background: #eef4fc; border-color: #9bb2cc; }
+  .nbtn.primary { background: #c0392b; color: #fff; border-color: #a5281c; font-weight: 600; }
+  .nbtn.primary:hover { background: #a5281c; }
+  .nbtn.primary:disabled { background: #d9a29b; border-color: #d9a29b; cursor: default; }
+  .nec-hint {
+    padding: 7px 12px; font-size: 11.5px; color: #51637a;
+    background: #f7fafd; border-bottom: 1px solid var(--border); line-height: 1.5;
+  }
+  .nec-hint b { color: var(--ink); }
+
+  table.nec-grid thead th.exp, table.nec-grid tbody td.exp { width: 26px; text-align: center; }
+  table.nec-grid .expbtn { cursor: pointer; color: #5b6b7d; user-select: none; font-size: 11px; }
+  /* fila material (cabecera) */
+  table.nec-grid tbody tr.matrow td { background: #fff; font-weight: 500; }
+  table.nec-grid tbody tr.matrow:nth-child(even) td { background: #f7f9fc; }
+  table.nec-grid tbody tr.matrow:hover td { background: #eef5ff; }
+  table.nec-grid tbody tr.matrow.sel td { background: #e6f0fb; }
+  td.matdesc { background: #56b4d3 !important; color: #fff; font-weight: 600; white-space: normal; min-width: 220px; }
+  table.grid tbody tr.rsel td.matdesc { background: #3a9cc0 !important; }   /* legible en filas seleccionadas */
+  /* subfilas motivo */
+  table.nec-grid tbody tr.motrow td { background: #fbfdff; color: #3a4a5c; border-bottom: 1px solid #eef2f7; }
+  table.nec-grid tbody tr.motrow:hover td { background: #f0f6ff; }
+  table.nec-grid tbody tr.motrow.sel td { background: #eaf4fc; }
+  td.motname { padding-left: 26px; white-space: normal; }
+  td.motname::before { content: "↳ "; color: #9aa8b8; }
+  .puesto-sel {
+    font-size: 12px; padding: 3px 6px; border: 1px solid #b9c6d6; border-radius: 4px;
+    background: #fff; min-width: 150px; max-width: 220px;
+  }
+  tr.motrow .puesto-sel { min-width: 130px; }
+
+  /* ===================== Filas de reproceso en Control de Producción ===================== */
+  table.grid tbody tr.reprow td { box-shadow: inset 3px 0 0 #c0392b; }
+  table.grid tbody tr.reprow td:first-child { box-shadow: none; }
+  .repbadge {
+    display: inline-block; padding: 1px 7px; border-radius: 9px; font-size: 10px; font-weight: 700;
+    background: #fbe6e6; color: #a5281c; margin-right: 5px;
+  }
+  .repbadge.creada { background: #e7f0fd; color: #1f5fc0; }
+  .repbadge.liberada { background: #e3f5ea; color: #1e7a44; }
+
+  /* ===================== Columna Planificado + modal órdenes ===================== */
+  table.nec-grid thead th.plan2 { background: linear-gradient(180deg, #d9ead8, #bcdcb9); color: #17431a; }
+  td.plan2 { text-align: right; }
+  td.plan2 .lnk2 {
+    color: #1e7a44; font-weight: 700; cursor: pointer;
+    border-bottom: 1px dotted #1e7a44; font-variant-numeric: tabular-nums;
+  }
+  td.plan2 .lnk2:hover { color: #15582f; background: #e3f5ea; }
+  .modal.wide { width: 660px; }
+  .modal .mhead.blue { background: linear-gradient(180deg, #2f80ed, #2266c9); }
+  table.dsg td.linea { font-weight: 600; color: #2c3a4b; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 10px; font-size: 10.5px; font-weight: 700; }
+  .pill.p-b { background: #e7f0fd; color: #1f5fc0; }   /* en marcha */
+  .pill.p-n { background: #eceff3; color: #5b6b7d; }   /* planificada */
+
+  /* ===================== Modal operaciones (hoja de ruta) ===================== */
+  .modal .mhead.teal { background: linear-gradient(180deg, #1f9e8a, #158073); }
+  .modal .mhint { padding: 8px 14px; font-size: 12px; color: #51637a; background: #fff; line-height: 1.5; }
+  .modal .mhint b { color: var(--ink); }
+  table.dsg th.chk, table.dsg td.chk { text-align: center; width: 44px; }
+  table.dsg th.exp, table.dsg td.exp { width: 26px; text-align: center; }
+  table.dsg td.chk input { transform: scale(1.1); }
+  table.dsg tbody tr.oprow td { background: #f4fbf9; font-weight: 600; }
+  table.dsg tbody tr.oprow:hover td { background: #eafaf6; }
+  table.dsg tbody tr.comprow td { font-weight: 400; color: #3a4a5c; }
+  table.dsg tbody tr.comprow:hover td { background: #f4f9ff; }
+  table.dsg td.compden { padding-left: 22px; white-space: normal; }
+  table.dsg td.compden::before { content: "↳ "; color: #9aa8b8; }
+  table.dsg td.nocomp { padding-left: 22px; color: #9aa8b8; font-style: italic; }
+  table.dsg .expbtn { cursor: pointer; color: #5b6b7d; user-select: none; font-size: 11px; }
+
+  /* ===================== Niveles de la rejilla de necesidades ===================== */
+  td.lotecell { font-weight: 600; color: #1f5fc0; }
+  td.lotecell::before { content: "▪ "; color: #7aa3dd; }
+  table.nec-grid tbody tr.loterow td { background: #f4f8fd; }
+  table.nec-grid tbody tr.loterow:hover td { background: #eaf2fd; }
+  table.nec-grid tbody tr.loterow.sel td { background: #e0edfb; }
+  table.nec-grid tbody tr.matrirow td { background: #fcfdfe; color: #5b6b7d; }
+  table.nec-grid tbody tr.matrirow:hover td { background: #f5f8fc; }
+  td.matriname { padding-left: 46px; }
+  td.matriname::before { content: "▫ "; color: #b8c3d0; }
+  td.ubic { font-family: "Consolas", monospace; color: #41546a; }
+  td.motname2 { padding-left: 34px; white-space: normal; }
+  td.motname2::before { content: "↳ "; color: #9aa8b8; }
+
+  /* ===================== Encadenar reproceso tras una orden ===================== */
+  #ordOverlay .modal.wide { width: 700px; max-width: 96vw; }
+  .pill.p-r { background: #fbe6e6; color: #a5281c; }   /* reproceso */
+  table.dsg tbody tr.ordrep td { background: #fff6f5; }
+  table.dsg tbody tr.ordrep td.mono:first-child::before { content: "↳ "; color: #c0392b; }
+  table.dsg tbody tr.ordanc td { background: #fff3d6; }
+  .abtn {
+    font-size: 11px; padding: 3px 8px; border-radius: 4px; cursor: pointer; white-space: nowrap;
+    border: 1px solid #d8a59f; background: #fff; color: #a5281c; font-weight: 600;
+  }
+  .abtn:hover { background: #fbe6e6; }
+  .abtn:disabled { color: #b9c2cc; border-color: #dde3ea; background: #fff; cursor: default; }
+  .msub.anchor { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; background: #fffaf0; }
+  .msub.anchor select { font-size: 12px; padding: 4px 6px; border: 1px solid #b9c6d6; border-radius: 4px; max-width: 100%; }
+  .msub.anchor .note { font-size: 11px; color: #7a6a3a; }
+  .repord { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 8px; font-size: 10px;
+            font-weight: 700; background: #e7f0fd; color: #1f5fc0; }
+  tr.motrow.done td { color: #8a97a6; }
+
+  /* ===================== Necesidades (GPP) — MTS / MTO / Reproceso ===================== */
+  .fechas { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+  .fechas label { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+  .fechas input { font-size: 12px; padding: 3px 5px; border: 1px solid #a9b8cb; border-radius: 3px; width: 132px; }
+  .filtros { display: flex; align-items: center; gap: 10px; padding-top: 4px; }
+  .filtros select { font-size: 12px; padding: 4px 6px; width: 180px; border: 1px solid #a9b8cb; border-radius: 3px; background: #fff; }
+  .tipogrp { display: flex; flex-direction: column; gap: 9px; align-items: flex-start; padding-top: 2px; }
+  .seg { display: inline-flex; border: 1px solid #a9b8cb; border-radius: 4px; overflow: hidden; }
+  .seg button { font-size: 11.5px; padding: 5px 10px; border: none; border-right: 1px solid #cdd7e3;
+                background: #fff; cursor: pointer; color: #2c3a4b; }
+  .seg button:last-child { border-right: none; }
+  .seg button:hover { background: #eef4fc; }
+  .seg button.on { background: #2f80ed; color: #fff; font-weight: 600; }
+  .seg button.rep.on { background: #c0392b; }
+  .seg .cnt { opacity: .75; font-weight: 400; margin-left: 4px; }
+  .groupbar { display: flex; background: #f4f7fb; border-bottom: 1px solid var(--border);
+              padding: 6px 10px; font-size: 11.5px; color: #5f7086; }
+  .groupbar .legend { margin-left: auto; }
+  .star, table.nec2 thead th.nuevo::after { color: #c0392b; }
+  table.nec2 thead th.nuevo::after { content: " ★"; font-size: 10px; }
+  table.nec2 td.pedido { font-family: "Consolas", monospace; font-weight: 700; font-size: 11px; }
+  table.nec2 td.pedido.pink { background: #f9d6d6 !important; }
+  table.nec2 td.pedido.rep { background: #fbe6e6 !important; color: #a5281c; }
+  table.nec2 td.cliente { white-space: normal; min-width: 210px; font-size: 11px; font-weight: 600; }
+  table.nec2 td.cliente.rep { color: #a5281c; font-weight: 500; }
+  table.nec2 td.codigo { font-weight: 700; }
+  table.nec2 td.b { font-weight: 700; }
+  table.nec2 .editic { color: #9aa8b8; margin-right: 5px; }
+  .tipo { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 700; }
+  .tipo.t-MTS { background: #e7f0fd; color: #1f5fc0; }
+  .tipo.t-MTO { background: #fdf0dc; color: #9a5b00; }
+  .tipo.t-REP { background: #fbe6e6; color: #a5281c; }
+  table.nec2 tbody tr.reprow2 td { border-top: 1px solid #f1c4bf; }
+  table.nec2 tbody tr.prevrow td { background: #fbfdff; color: #3a4a5c; }
+  td.prevname { padding-left: 26px !important; font-weight: 400 !important; }
+  td.prevname::before { content: "↳ "; color: #9aa8b8; }
+  table.nec2 td.lotecell, table.nec2 td.motname2, table.nec2 td.matriname { font-size: 12px; }
+  table.nec2 td.motname2, table.nec2 td.matriname { white-space: nowrap; }
+  /* paneles de detalle al desplegar (como GPP) */
+  table.grid tbody tr.detrow td { background: #fff !important; border-right: none; }
+  .detpanel { display: flex; gap: 6px; align-items: flex-start; padding: 6px 0 10px; }
+  table.det { border-collapse: collapse; border: 1px solid #8a96a3; font-size: 11.5px; background: #fff; }
+  table.det th { background: linear-gradient(180deg, #858d97, #646c76); color: #fff; font-weight: 500;
+                 padding: 4px 9px; text-align: left; border-right: 1px solid #9aa2ab; white-space: nowrap; }
+  table.det td { padding: 4px 9px; border-right: 1px solid #dde3ea; border-top: 1px solid #dde3ea;
+                 vertical-align: top; background: #fff; }
+  table.det td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  table.det td.wide { white-space: normal; min-width: 280px; max-width: 330px; }
+  table.det td.chk { text-align: center; width: 30px; }
+  table.det tbody tr:hover td { background: #f0f6ff; }
+  table.det tbody tr.sel td { background: #e0edfb; }
+  table.det tbody tr.done td { color: #8a97a6; }
+  table.det .ucant { color: #8a97a6; }
+  /* pop-up Crear Órdenes de Reproceso (como «Crear Ordenes de Envasado») */
+  .modal.ops { width: 760px; max-height: 94vh; }
+  .modal.ops .mbody { max-height: 40vh; }
+  .wiz-title { text-align: center; font-size: 16px; font-weight: 700; padding: 10px 14px 4px; color: #1f2a37; }
+  .wiz-title .repbadge { font-size: 11px; vertical-align: middle; }
+  .wiz-orden { margin: 4px 14px 8px; border: 1px solid #c4ccd6; border-radius: 4px; padding: 6px 12px 10px; }
+  .wiz-orden legend { font-size: 12px; color: #41546a; padding: 0 4px; }
+  .wiz-grid { display: grid; grid-template-columns: 82px 1fr 82px 1fr; gap: 6px 8px; align-items: center; font-size: 12px; }
+  .wiz-grid label { color: #41546a; }
+  .wiz-grid .wide { grid-column: 2 / 5; }
+  .wiz-val { border: 1px solid #c4ccd6; border-radius: 2px; padding: 4px 7px; background: #fff; min-height: 24px; }
+  .wiz-grid select { width: 100%; font-size: 12px; padding: 3px 5px; border: 1px solid #b9c6d6; border-radius: 3px; }
+  .wiz-note { font-size: 11px; color: #7a6a3a; }
+  .wiz-foot .spacer { flex: 1; }
+  .modal .mfoot button.primary:disabled { background: #9fc0ee; border-color: #9fc0ee; cursor: default; }
+  input.opqty { width: 72px; font-size: 12px; padding: 2px 5px; text-align: right; border: 1px solid #b9c6d6; border-radius: 3px; }
+  input.opqty:disabled { background: #f1f4f7; color: #a9b3bf; }
+  .retr { font-family: "Segoe UI", sans-serif; font-size: 10px; font-weight: 700; color: #a5281c; background: #fbe6e6;
+          border-radius: 8px; padding: 0 5px; margin-left: 4px; }
+  .ncomp { font-size: 10.5px; color: #7d8a99; font-weight: 400; margin-left: 4px; }
+
+  /* ===================== Necesidades · apartado SOPLADORA ===================== */
+  #viewNecesidades.ap-sop .soloEnv { display: none !important; }
+  #viewNecesidades:not(.ap-sop) .soloSop { display: none !important; }
+  .seg button.sop.on { background: #138a72; }
+  .seg.big button { padding: 7px 12px; font-size: 12px; }
+  .aprovgrp { display: flex; flex-direction: column; gap: 6px; font-size: 12px; padding-top: 2px; }
+  .aprovgrp .lbl { color: #41546a; }
+  table.sopgrid thead th.nuevo::after { content: " ★"; font-size: 10px; color: #c0392b; }
+  table.sopgrid thead th.dem  { background: linear-gradient(180deg, #dbe8fb, #c3d7f5); color: #173a6b; }
+  table.sopgrid thead th.cob  { background: linear-gradient(180deg, #d9ead8, #bcdcb9); color: #17431a; }
+  table.sopgrid thead th.neta { background: linear-gradient(180deg, #f6d3cf, #ecb3ac); color: #6b1414; }
+  table.sopgrid td.codigo { font-weight: 700; }
+  table.sopgrid td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  table.sopgrid td.neta { font-weight: 700; color: #a5281c; background: #fdf1ef; }
+  table.sopgrid td.neta.ok { color: #1e7a44; background: #f1faf4; }
+  table.sopgrid td.rot { font-weight: 700; color: #a5281c; }
+  table.sopgrid td.rot.ok { color: #1e7a44; font-weight: 500; }
+  .aprov { display: inline-block; padding: 1px 8px; border-radius: 9px; font-size: 10.5px; font-weight: 700; white-space: nowrap; }
+  .aprov.a-FC { background: #e6f5f1; color: #11705d; }
+  .aprov.a-F  { background: #e7f0fd; color: #1f5fc0; }
+  .aprov.a-C  { background: #fdf0dc; color: #9a5b00; }
+  .detpanel.sop { flex-wrap: wrap; gap: 10px 12px; }
+  .detbox .dcap { font-size: 11px; font-weight: 700; color: #41546a; margin: 0 0 3px 2px; }
+  .detbox .dcap .cnt { font-weight: 400; color: #8494a6; }
+  table.det td.vacio { color: #9aa8b8; font-style: italic; }
+  table.det td.late { color: #a5281c; font-weight: 700; }
+  table.det tr.neg td { background: #fdf1ef; }
+  table.det tr.neg td.n:last-child { color: #a5281c; font-weight: 700; }
+  table.det tr.ini td { background: #f4f7fb; font-weight: 600; }
+  table.det td.mov-in { color: #1e7a44; }
+  table.det td.mov-out { color: #a5281c; }
+  .modal.sopm { width: 820px; }
+  .modal .mhead.green { background: linear-gradient(180deg, #1f9e8a, #138a72); }
+  table.dsg input.sopq { width: 96px; text-align: right; font-size: 12px; padding: 3px 5px; border: 1px solid #b9c6d6; border-radius: 3px; }
+  table.dsg td.err { color: #a5281c; font-size: 11px; }
+  table.grid tbody tr.sopnew td { background: #e9f7f3; }
+  table.grid tbody tr.sopnew td:first-child { box-shadow: inset 3px 0 0 #138a72; }
+  table.grid tbody tr.rsel.sopnew td { background: #cfeee6; }
+</style>
+</head>
+<body>
+<div class="win">
+
+  <!-- ===================== Pestañas de documento ===================== -->
+  <div class="doctab">
+    <span class="tab active" data-view="control"><span class="dot">◉</span> Control de Producción <span class="close">✕</span></span>
+    <span class="tab" data-view="necesidades"><span class="dot">◉</span> Necesidades Sopladora <span class="close">✕</span></span>
+  </div>
+
+  <!-- ===================== VISTA: Control de Producción (puesto SOPLADORA) ===================== -->
+  <div class="view" id="viewControl">
+
+  <div class="ribbon-tabrow"><span class="rtab">Menú</span></div>
+  <div class="ribbon">
+    <div class="rgroup">
+      <div class="rbody">
+        <div class="searchopts">
+          <div class="lineSel">
+            <select id="lineSel" title="Puesto de trabajo">
+              <option>SOPLADORA</option>
+            </select>
+          </div>
+          <button class="refresh-btn" data-act="Refrescar" title="Refrescar">⟳</button>
+          <div class="toggles">
+            <label class="toggle"><input type="checkbox" id="tgExt"><span class="switch"></span> Mostrar Centros Externos</label>
+            <label class="toggle"><input type="checkbox" id="tgFut"><span class="switch"></span> Mostrar Planificación Futura</label>
+          </div>
+        </div>
+      </div>
+      <div class="rtitle">Opciones de Búsqueda</div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rbody">
+        <button class="rbtn" data-act="Crear Orden de Fabricación"><span class="ic">📝</span><span class="lb">Crear Orden de Fabricación</span></button>
+        <button class="rbtn" data-act="Liberar Orden de Fabricación"><span class="ic">📂</span><span class="lb">Liberar Orden de Fabricación</span></button>
+        <button class="rbtn" data-act="Crear Orden de Envasado"><span class="ic">📋</span><span class="lb">Crear Orden de Envasado</span></button>
+        <button class="rbtn" data-act="Liberar Orden de Envasado"><span class="ic">📤</span><span class="lb">Liberar Orden de Envasado</span></button>
+        <button class="rbtn" data-act="Liberar Orden de Soplado" id="btnLibSop"><span class="ic" style="color:#138a72">🫙</span><span class="lb">Liberar Orden de Soplado</span></button>
+        <button class="rbtn sm" data-act="Anular"><span class="ic" style="color:#d9534f">⊘</span><span class="lb">Anular</span></button>
+        <button class="rbtn sm" data-act="Baja"><span class="ic" style="color:#d9534f">🗑</span><span class="lb">Baja</span></button>
+        <button class="rbtn sm" data-act="Pausa"><span class="ic" style="color:#5a86c4">⏸</span><span class="lb">Pausa</span></button>
+        <button class="rbtn sm" data-act="Finalizar"><span class="ic" style="color:#5a86c4">⏹</span><span class="lb">Finalizar</span></button>
+        <button class="rbtn sm" data-act="Alta"><span class="ic" style="color:#e0a800">✎</span><span class="lb">Alta</span></button>
+      </div>
+      <div class="rtitle">Gestión Órdenes Operativas</div>
+    </div>
+
+    <div class="rgroup">
+      <div class="rbody">
+        <button class="rbtn" data-act="Cambiar Orden"><span class="ic">🔀</span><span class="lb">Cambiar Orden</span></button>
+        <button class="rbtn" data-act="Modificar PT"><span class="ic">🗂</span><span class="lb">Modificar PT</span></button>
+        <button class="rbtn" data-act="Cambiar Fecha"><span class="ic">📅</span><span class="lb">Cambiar Fecha</span></button>
+        <button class="rbtn" data-act="Dividir Fab."><span class="ic">🔃</span><span class="lb">Dividir Fab.</span></button>
+      </div>
+      <div class="rtitle">Ajuste de Órdenes</div>
+    </div>
+
+    <div class="rgroup" style="border-right:none">
+      <div class="rbody">
+        <button class="rbtn" data-act="En Marcha"><span class="ic" style="color:#27ae60">▶</span><span class="lb">En Marcha</span></button>
+        <button class="rbtn" data-act="Notificar SAP"><span class="ic">🗒</span><span class="lb">Notificar SAP</span></button>
+        <button class="rbtn" data-act="Activar Finalizado"><span class="ic">⏮</span><span class="lb">Activar Finalizado</span></button>
+        <button class="rbtn" data-act="Consultar Fab."><span class="ic">🔍</span><span class="lb">Consultar Fab.</span></button>
+      </div>
+      <div class="rtitle">Control de Órdenes</div>
+    </div>
+  </div>
+
+  <div class="subbar">
+    <span class="item"><span class="edit-ic">✎</span> Edit</span>
+    <span class="sep"></span>
+    <span class="item"><span class="warn-ic">⚠</span> Faltantes Fabricación</span>
+    <span class="item"><span class="warn-ic">⚠</span> Faltantes Envasado</span>
+    <span class="spacer"></span>
+    <span class="item" data-act="Column Chooser">▦ Column Chooser</span>
+    <span class="item" data-act="Export to">⤓ Export to</span>
+  </div>
+
+  <div class="searchrow">
+    <input type="text" id="search" placeholder="Enter text to search..." />
+  </div>
+
+  <div class="gridwrap">
+    <table class="grid">
+      <thead>
+        <tr id="headrow">
+          <th class="chk"><input type="checkbox" id="chkAll" title="Seleccionar todo" /></th>
+          <th>Estatus <span class="sortglyph">▾</span></th>
+          <th>Tiene Semi</th>
+          <th>Ord.Fab.Sap</th>
+          <th>Cant.Fab.SAP</th>
+          <th>Ord.Env.SAP</th>
+          <th>Inicio Previsto</th>
+          <th>Fin Previsto</th>
+          <th>Num.Lote.SAP</th>
+          <th>Material</th>
+          <th>Fecha Rotura</th>
+          <th>Nombre</th>
+          <th>Formato</th>
+          <th>Stock Granel</th>
+          <th class="bloq">Stock Bloqueado</th>
+          <th>Mat.Fabricacion</th>
+          <th>Pedido SAP</th>
+          <th>Procedencia</th>
+          <th class="plan">Cant.Planificada</th>
+          <th class="plan">Cant.Fabricada</th>
+        </tr>
+        <tr class="filterrow" id="filterRow"></tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="statusbar">
+    <span class="dot" id="stDot"></span>
+    <span id="stMsg">Listo</span>
+    <span class="right" id="stCount"></span>
+  </div>
+  </div><!-- /viewControl -->
+
+  <!-- ===================== VISTA: Necesidades de la Sopladora ===================== -->
+  <div class="view" id="viewNecesidades" hidden>
+    <div class="ribbon-tabrow"><span class="rtab">Menu</span></div>
+    <div class="ribbon">
+      <div class="rgroup">
+        <div class="rbody">
+          <div class="searchopts">
+            <div class="fechas">
+              <label>Fecha Inicio: <input type="date" id="necIni" value="2026-12-01"></label>
+              <label>Fecha Final : <input type="date" id="necFin" value="2027-01-31"></label>
+            </div>
+            <div class="toggles">
+              <label class="toggle"><input type="checkbox" id="necCritico"><span class="switch"></span> Stock Crítico</label>
+              <label class="toggle"><input type="checkbox" data-necdemo="Agrupar"><span class="switch"></span> Agrupar</label>
+              <label class="toggle"><input type="checkbox" data-necdemo="Ocultar Pedidos ya Planificados"><span class="switch"></span> Ocultar Pedidos ya Planificados</label>
+            </div>
+            <button class="refresh-btn" id="necRefresh" title="Refrescar">⟳</button>
+          </div>
+        </div>
+        <div class="rtitle">Opciones de Búsqueda</div>
+      </div>
+      <div class="rgroup" style="border-right:none">
+        <div class="rbody">
+          <button class="rbtn" id="sopDetalle"><span class="ic">🗂</span><span class="lb">Detalle</span></button>
+          <button class="rbtn" id="sopCrear"><span class="ic" style="color:#138a72">🫙</span><span class="lb">Crear Orden Soplado</span></button>
+        </div>
+        <div class="rtitle">Operaciones</div>
+      </div>
+    </div>
+
+    <div class="subbar">
+      <span class="spacer"></span>
+      <span class="item" data-necdemo="Column Chooser">▦ Column Chooser</span>
+      <span class="item" data-necdemo="Export to">⤓ Export to</span>
+    </div>
+    <div class="searchrow">
+      <input type="text" id="necSearch" placeholder="Enter text to search..." />
+    </div>
+    <div class="groupbar">
+      Drag a column header here to group by that column
+      <span class="legend">Componentes que fabrica la sopladora (botellas) · supuesto: van por <b>previsión</b></span>
+    </div>
+
+    <div class="gridwrap">
+      <table class="grid nec-grid sopgrid">
+        <thead>
+          <tr>
+            <th class="exp"></th>
+            <th class="chk">#</th>
+            <th>Material</th>
+            <th>Descripción</th>
+            <th>Puesto</th>
+            <th>Grupo Planif</th>
+            <th>Stock Libre</th>
+            <th>Stock Seguridad</th>
+            <th class="dem" title="Previsión del componente con fecha dentro del rango">Previsión</th>
+            <th class="dem" title="Reservas: necesidad de las órdenes lanzadas que consumen el componente, con fecha de inicio dentro del rango">Nec. Órdenes Lanzadas</th>
+            <th class="dem">Fecha 1ª Necesidad</th>
+            <th class="cob" title="Cantidad pendiente de los pedidos de compra abiertos con entrega hasta la fecha final">Compras Pendientes</th>
+            <th class="cob">Fecha 1ª Entrega</th>
+            <th class="cob" title="Cantidad pendiente de las órdenes de soplado lanzadas que terminan en el rango">Soplado Planificado</th>
+            <th class="neta" title="máx(Previsión; Nec. órdenes) + Stock seguridad − Stock libre − Compras − Soplado">Necesidad Neta</th>
+            <th class="neta" title="Stock libre − reservas de órdenes, contra el stock de seguridad (sin contar entradas)">Fecha Rotura sin Entradas</th>
+            <th class="neta" title="Como la anterior, sumando las entradas: órdenes de soplado lanzadas y pedidos de compra">Fecha Rotura con Entradas</th>
+          </tr>
+          <tr class="filterrow" id="sopFilterRow"></tr>
+        </thead>
+        <tbody id="sopBody"></tbody>
+      </table>
+    </div>
+
+    <div class="statusbar">
+      <span class="dot" id="necDot"></span>
+      <span id="necMsg">Listo</span>
+      <span class="right" id="necCount"></span>
+    </div>
+  </div><!-- /viewNecesidades -->
+</div>
+
+<!-- ===================== Modal: crear órdenes de soplado ===================== -->
+<div class="overlay" id="sopOverlay">
+  <div class="modal wide sopm">
+    <div class="mhead green">
+      <span>🫙</span>
+      <span>Crear Órdenes de Soplado</span>
+      <span class="x" id="sopClose">✕</span>
+    </div>
+    <div class="mhint">Una orden por material. La cantidad propuesta es la <b>necesidad neta</b> y se puede cambiar.
+      Las órdenes se planifican <b>al final de la SOPLADORA</b>, una detrás de otra; la duración sale de su velocidad
+      (<span id="sopVel"></span> ud/h en el boceto). Se crean en <b>Control de Producción</b> con sus fechas y allí se liberan.</div>
+    <div class="mbody">
+      <table class="dsg">
+        <thead><tr><th>Material</th><th>Descripción</th><th class="n">Nec. Neta</th><th class="n">Cantidad</th><th>Puesto</th><th>Inicio</th><th>Fin</th></tr></thead>
+        <tbody id="sopMBody"></tbody>
+      </table>
+    </div>
+    <div class="mfoot">
+      <button id="sopCancel">Cerrar</button>
+      <button class="primary" id="sopOk">Crear órdenes</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+/* =====================================================================
+   SOPLADORA — Control de Producción (puesto SOPLADORA) + Necesidades
+   La sopladora fabrica botellas, que son COMPONENTES de otros materiales.
+   Boceto suponiendo que van por PREVISIÓN. Datos de ejemplo.
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const pad2 = n => String(n).padStart(2, '0');
+const nfS = n => (n < 0 ? '-' : '') + String(Math.round(Math.abs(n))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const nf3 = n => { const [e, d] = Math.abs(n).toFixed(3).split('.'); return (n < 0 ? '-' : '') + e.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ',' + d; };
+const dF  = d => `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+const dFH = d => `${dF(d)} ${d.getHours()}:${pad2(d.getMinutes())}:00`;
+const dFHc = d => `${dF(d)} ${d.getHours()}:${pad2(d.getMinutes())}`;
+
+const HOY = new Date(2026, 11, 17, 8, 0);   // «hoy» del boceto
+const PUESTO = 'SOPLADORA';
+const VEL_SOPLADORA = 2500;                  // botellas / hora (ejemplo)
+const CAMBIO_MIN = 45;                       // cambio de formato entre órdenes (ejemplo)
+const PROVEEDORES = ['ENVASES IBÉRICOS S.A.', 'PLÁSTICOS DEL LEVANTE S.L.', 'SOPLADOS DEL NORTE S.L.', 'PACKAGING MEDITERRÁNEO S.A.'];
+const horas = (d, h) => new Date(d.getTime() + h * 3600000);
+const diasDesdeHoy = (n, h = 6) => { const d = new Date(HOY); d.setDate(d.getDate() + n); d.setHours(h, (n * 37 + 600) % 60, 0, 0); return d; };
+
+/* ---------- Botellas (componentes), su preforma y los productos que las consumen ---------- */
+const SOP_BASE = [
+  { mat:'01902410', nom:'BOTELLA PET 400ML BLANCA 24/410',     fmt:'400', pref:'05024230', stockPref:182000, grupo:'S01', stock:18500, seg:10000,
+    usos:[['70910188','MAY SHOWER GEL COCO 400ML','L1'], ['70910187','MAY SHOWER GEL FRUTOS ROJOS 400ML','L1']] },
+  { mat:'01903500', nom:'BOTELLA PE 500ML BLANCA 28/410',      fmt:'500', pref:'05028320', stockPref:95000,  grupo:'S01', stock:42000, seg:15000,
+    usos:[['70910107','MYLABEL CHAMPU CABELLO SENS 500ML','L7'], ['70910106','MYLABEL CHAMPU ANTICA CAB NORM 500ML 26','L7'], ['70910108','LETI LECHE CORPORAL 500ML','L18']] },
+  { mat:'01901200', nom:'BOTE PET 200ML TRANSPARENTE 20/410',  fmt:'200', pref:'05020180', stockPref:240000, grupo:'S02', stock:61000, seg:20000,
+    usos:[['70908885','CROWE QUITAESMALTE ACETONA PURA 200ML','L3'], ['70908886','CROWE QUITAESMALTE ACETONA 200ML','L3'], ['70907881','BRAVO QUITAESMALTE CON ACETONA 200ML','L3']] },
+  { mat:'01901230', nom:'BOTE BLANCO SPRAY 250 24/410',        fmt:'250', pref:'05024190', stockPref:60000,  grupo:'S02', stock:9000,  seg:8000,
+    usos:[['70909534','CROWE GEL LIMPIADOR 250ML FACIAL 26','L6']] },
+  { mat:'01901250', nom:'BOTELLA PET 250ML OVAL 24/410',       fmt:'250', pref:'05024200', stockPref:130000, grupo:'S02', stock:26500, seg:10000,
+    usos:[['70910089','CIEN AFTERSUN INTEN/ALOE 250 CH/DK 27','L2'], ['70910179','KOREA CREMA CORPORAL OLIVA 250ML','ENVTARR1']] },
+  { mat:'01901300', nom:'BOTELLA PET 300ML ÁMBAR 24/410',      fmt:'300', pref:'05024210', stockPref:70000,  grupo:'S03', stock:14200, seg:6000,
+    usos:[['70908701','IMAQE GEL Y CHAMPU BALANCE 300ML','L5']] },
+  { mat:'01904400', nom:'BOTELLA PE 400ML LOCIÓN 24/415',      fmt:'400', pref:'05024250', stockPref:88000,  grupo:'S03', stock:3100,  seg:8000,
+    usos:[['70907026','BELLE LOC CORP PSENSIB ATOPICA 400ML','L4'], ['70905824','BELLE LOCION CORPOR REPARAD UREA 400ML','L4'], ['70907028','BELLE LOCION CORP NUTRITI PSECA 400ML','L4']] },
+  { mat:'01902150', nom:'BOTELLA PET 150ML CILÍNDRICA 20/410', fmt:'150', pref:'05020140', stockPref:150000, grupo:'S03', stock:52000, seg:5000,
+    usos:[['70908108','COSMIA DESMAQUILLA OJOS WATERPROOF 150ML','L8']] },
+];
+
+/* previsión, órdenes de envasado lanzadas (reservas) y pedidos de compra (deterministas) */
+const SOPMAT = (function generar(){
+  let seed = 20261217;
+  const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 2147483648;
+  let ord = 20085100, ped = 4500071200;
+  return SOP_BASE.map((b, ix) => {
+    const m = { ...b, puesto: PUESTO, prevision: [], ordenes: [], compras: [] };
+    const base = 15000 + Math.round(rnd() * 30) * 1000;
+    m.prevision.push({ fecha: new Date(2026, 11, 1), cant: base });
+    m.prevision.push({ fecha: new Date(2027, 0, 1), cant: Math.round(base * (0.8 + rnd() * 0.5) / 1000) * 1000 });
+    const n = 2 + Math.floor(rnd() * 4);
+    for (let k = 0; k < n; k++){
+      const u = b.usos[k % b.usos.length];
+      const dia = -4 + Math.floor(rnd() * 40);
+      m.ordenes.push({ orden: String(ord += 1 + Math.floor(rnd() * 40)), mat: u[0], nom: u[1], linea: u[2],
+        estado: dia < 0 ? 'En marcha' : 'Lanzada', ini: diasDesdeHoy(dia, 6 + Math.floor(rnd() * 14)),
+        cant: (3 + Math.floor(rnd() * 20)) * 1000 });
+    }
+    m.ordenes.sort((a, c) => a.ini - c.ini);
+    if (ix % 3 !== 2){                                    // algunas botellas tienen compras abiertas
+      const nc = 1 + Math.floor(rnd() * 2);
+      for (let k = 0; k < nc; k++){
+        const pedida = (5 + Math.floor(rnd() * 12)) * 1000;
+        const dia = (ix === 0 && k === 0) ? -3 : 2 + Math.floor(rnd() * 45);   // uno retrasado de ejemplo
+        m.compras.push({ pedido: String(ped += 1 + Math.floor(rnd() * 25)), pos: String((k + 1) * 10),
+          prov: PROVEEDORES[(ix + k) % PROVEEDORES.length], pedida,
+          pend: k === 0 && rnd() > .5 ? pedida - 4000 : pedida, fecha: diasDesdeHoy(dia, 0) });
+      }
+      m.compras.sort((a, c) => a.fecha - c.fecha);
+    }
+    return m;
+  });
+})();
+const matInfo = mat => SOPMAT.find(m => m.mat === mat);
+
+/* ---------- Órdenes de soplado en Control de Producción (puesto SOPLADORA) ---------- */
+const ESTATUS = {
+  ok:   { cls: 'ok',   glyph: '✔', txt: 'Finalizada' },
+  run:  { cls: 'run',  glyph: '⚙', txt: 'En marcha' },
+  wait: { cls: 'wait', glyph: '⏱', txt: 'Pendiente' },
+};
+const SOP_LBL = { creada: 'Orden creada', liberada: 'Orden liberada' };
+let sopSeq = 30000500, loteSeq = 26350100;
+const ROWS = [];
+function nuevaFila(m, cant, ini, fin){
+  return { est: 'wait', semi: false, ofab: String(++sopSeq), cfab: cant, oenv: '', ini, fin,
+           lote: String(++loteSeq), mat: m.mat, nom: m.nom, fmt: m.fmt, granel: m.stockPref, bloq: 0,
+           matfab: m.pref, pedido: '', proc: '', plan: cant, fab: 0, sopState: 'creada' };
+}
+(function planInicial(){
+  const PLAN = [[2,30000],[0,20000],[5,15000],[1,40000],[3,10000],[6,20000],[2,25000],[4,20000],[0,30000],[7,10000]];
+  let t = new Date(2026, 11, 15, 22, 0);
+  PLAN.forEach(([ix, cant], k) => {
+    const m = SOPMAT[ix];
+    const ini = new Date(t), fin = horas(ini, cant / VEL_SOPLADORA);
+    const r = nuevaFila(m, cant, ini, fin);
+    if (fin <= HOY){ r.est = 'ok'; r.fab = cant; r.sopState = 'liberada'; }
+    else if (ini <= HOY){ r.est = 'run'; r.fab = Math.round(cant * (HOY - ini) / (fin - ini) / 100) * 100; r.sopState = 'liberada'; r.proc = 'En Marcha Desde MES'; }
+    else r.sopState = k < 6 ? 'liberada' : 'creada';
+    ROWS.push(r);
+    t = new Date(fin.getTime() + CAMBIO_MIN * 60000);
+  });
+})();
+const finSopladora = () => new Date(Math.max(HOY.getTime(), ...ROWS.map(r => r.fin.getTime())));
+
+/* ---------- Cálculo de necesidades por botella (en el rango de fechas) ---------- */
+function rango(){
+  return { ini: new Date(($('#necIni').value || '2026-12-01') + 'T00:00'),
+           fin: new Date(($('#necFin').value || '2027-01-31') + 'T23:59:59') };
+}
+function calc(m){
+  const { ini, fin } = rango();
+  const dentro = d => d >= ini && d <= fin;
+  const prev    = m.prevision.filter(p => dentro(p.fecha));
+  const ordenes = m.ordenes.filter(o => dentro(o.ini));                       // reservas
+  const compras = m.compras.filter(c => c.fecha <= fin);                      // las retrasadas siguen pendientes
+  const soplado = ROWS.filter(r => r.mat === m.mat && r.est !== 'ok' && r.fin <= fin)
+                      .map(r => ({ r, pend: r.plan - r.fab }));
+  const sum = (a, k) => a.reduce((t, x) => t + x[k], 0);
+  const cPrev = sum(prev, 'cant'), cOrd = sum(ordenes, 'cant'), cComp = sum(compras, 'pend'), cSop = sum(soplado, 'pend');
+  const neta = Math.max(0, Math.max(cPrev, cOrd) + m.seg - m.stock - cComp - cSop);
+  // rotura: primera fecha en que el stock queda por debajo del stock de seguridad
+  const salidas  = ordenes.map(o => ({ fecha: o.ini, cant: -o.cant }));
+  const entradas = [...compras.map(c => ({ fecha: c.fecha < HOY ? HOY : c.fecha, cant: c.pend })),
+                    ...soplado.map(s => ({ fecha: s.r.fin, cant: s.pend }))];
+  const rotura = movs => {
+    let st = m.stock;
+    if (st < m.seg) return HOY;
+    for (const x of movs.sort((a, b) => a.fecha - b.fecha || b.cant - a.cant)){ st += x.cant; if (st < m.seg) return x.fecha; }
+    return null;
+  };
+  return { prev, ordenes, compras, soplado, cPrev, cOrd, cComp, cSop, neta,
+           rotSin: rotura([...salidas]), rotCon: rotura([...salidas, ...entradas]),
+           fecha1Nec: ordenes[0] && ordenes[0].ini, fecha1Ent: compras[0] && compras[0].fecha };
+}
+
+/* =====================================================================
+   CONTROL DE PRODUCCIÓN
+   ===================================================================== */
+let seleccion = new Set(), filtros = {}, textoBusqueda = '';
+const FILTER_COLS = ['est','semi','ofab','cfab','oenv','ini','fin','lote','mat','rot','nom','fmt','granel','bloq','matfab','pedido','proc','plan','fab'];
+function buildFilterRow(){
+  const fr = $('#filterRow');
+  fr.innerHTML = '<th></th>' + FILTER_COLS.map(k => `<th><input type="text" data-key="${k}"></th>`).join('');
+  fr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    const v = e.target.value.trim().toLowerCase();
+    if (v) filtros[e.target.dataset.key] = v; else delete filtros[e.target.dataset.key];
+    render();
+  }));
+}
+function campos(r){
+  const c = calc(matInfo(r.mat));
+  return { est: ESTATUS[r.est].txt, semi: '', ofab: r.ofab, cfab: nfS(r.cfab), oenv: r.oenv, ini: dFH(r.ini), fin: dFH(r.fin),
+           lote: r.lote, mat: r.mat, rot: c.rotSin ? dF(c.rotSin) : '', nom: r.nom, fmt: r.fmt, granel: nf3(r.granel), bloq: '0',
+           matfab: r.matfab, pedido: r.pedido, proc: (SOP_LBL[r.sopState] || '') + ' ' + r.proc, plan: nfS(r.plan), fab: nfS(r.fab) };
+}
+function coincide(r){
+  const c = campos(r);
+  for (const k in filtros) if (!String(c[k]).toLowerCase().includes(filtros[k])) return false;
+  if (textoBusqueda && !Object.values(c).join(' ').toLowerCase().includes(textoBusqueda)) return false;
+  return true;
+}
+function procContent(r){
+  if (r.est === 'ok') return r.proc;
+  return `<span class="repbadge ${r.sopState}">${SOP_LBL[r.sopState]}</span> ${r.proc}`;
+}
+function fila(r, i){
+  const st = ESTATUS[r.est], sel = seleccion.has(i);
+  const c = calc(matInfo(r.mat));
+  const tarde = c.rotSin && c.rotSin < r.fin && r.est !== 'ok';
+  return `<tr class="${sel ? 'rsel' : ''} ${r.nueva ? 'sopnew' : ''}" data-i="${i}">
+    <td class="chk"><input type="checkbox" data-sel="${i}" ${sel ? 'checked' : ''}></td>
+    <td class="center" title="${st.txt}"><span class="st ${st.cls}">${st.glyph}</span></td>
+    <td class="chk"><input type="checkbox" disabled></td>
+    <td class="mono ordfab">${r.ofab}</td>
+    <td class="num ordfab">${nf3(r.cfab)}</td>
+    <td class="mono ordenv">${r.oenv}</td>
+    <td class="mono">${dFH(r.ini)}</td>
+    <td class="mono">${dFH(r.fin)}</td>
+    <td class="mono">${r.lote}</td>
+    <td class="mono">${r.mat}</td>
+    <td class="${tarde ? 'rotura brk' : ''}" title="Fecha de rotura sin entradas de la botella">${c.rotSin ? dF(c.rotSin) : ''}</td>
+    <td class="nom">${r.nom}</td>
+    <td class="center">${r.fmt}</td>
+    <td class="num" title="Stock de la preforma (material de fabricación)">${nf3(r.granel)}</td>
+    <td class="bloq"><span class="zero">0</span></td>
+    <td class="mono">${r.matfab}</td>
+    <td class="mono">${r.pedido}</td>
+    <td>${procContent(r)}</td>
+    <td class="planilla">${nfS(r.plan)}</td>
+    <td class="fabricada">${nfS(r.fab)}</td>
+  </tr>`;
+}
+function render(){
+  const tb = $('#tbody');
+  const rows = ROWS.map((r, i) => ({ r, i })).sort((a, b) => a.r.ini - b.r.ini).filter(o => coincide(o.r));
+  tb.innerHTML = rows.length ? rows.map(o => fila(o.r, o.i)).join('')
+    : `<tr><td colspan="20" style="padding:26px;text-align:center;color:#8494a6">Sin registros para los criterios actuales.</td></tr>`;
+  tb.querySelectorAll('input[data-sel]').forEach(cb => cb.addEventListener('change', e => {
+    const i = +e.target.dataset.sel; if (e.target.checked) seleccion.add(i); else seleccion.delete(i); render();
+  }));
+  $('#stCount').textContent = `Puesto: ${PUESTO}  ·  Órdenes: ${rows.length} de ${ROWS.length}  ·  Seleccionadas: ${seleccion.size}`;
+  $('#chkAll').checked = !!rows.length && rows.every(o => seleccion.has(o.i));
+}
+function toast(msg, tipo){
+  const t = $('#toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2200);
+  const enNec = !$('#viewNecesidades').hidden;
+  $(enNec ? '#necDot' : '#stDot').style.background = tipo === 'warn' ? '#e0a800' : (tipo === 'bad' ? '#d9534f' : '#27ae60');
+  $(enNec ? '#necMsg' : '#stMsg').textContent = msg;
+}
+function liberarOrdenSoplado(){
+  const objetivo = [...seleccion].map(i => ROWS[i]).filter(r => r.est !== 'ok' && r.sopState === 'creada');
+  if (!objetivo.length){ toast('Seleccione órdenes de soplado creadas para liberarlas', 'warn'); return; }
+  objetivo.forEach(r => { r.sopState = 'liberada'; });
+  render();
+  toast(`Orden(es) de soplado liberada(s): ${objetivo.length}`);
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const act = el.dataset.act, n = seleccion.size;
+  if (act === 'Refrescar'){ seleccion.clear(); render(); toast('Datos refrescados'); return; }
+  if (['Column Chooser', 'Export to'].includes(act)){ toast(act + ' (demo)'); return; }
+  if (act === 'Liberar Orden de Soplado'){ liberarOrdenSoplado(); return; }
+  if (n === 0 && !['Crear Orden de Fabricación', 'Crear Orden de Envasado', 'Alta'].includes(act)){
+    toast('Seleccione al menos una orden para «' + act + '»', 'warn'); return;
+  }
+  toast(act + (n ? `  ·  ${n} orden(es)` : '') + ' (demo)');
+});
+$('#search').addEventListener('input', e => { textoBusqueda = e.target.value.trim().toLowerCase(); render(); });
+$('#chkAll').addEventListener('change', e => {
+  ROWS.map((r, i) => ({ r, i })).filter(o => coincide(o.r)).forEach(o => e.target.checked ? seleccion.add(o.i) : seleccion.delete(o.i));
+  render();
+});
+
+/* =====================================================================
+   NECESIDADES DE LA SOPLADORA
+   ===================================================================== */
+let sopSel = new Set(), sopExp = new Set(), sopColF = {}, necBusqueda = '';
+const SOP_FCOLS = [null, null, 'mat', 'nom', 'puesto', 'grupo', null, null, null, null, null, null, null, null, null, null, null];
+const SOP_NCOL = SOP_FCOLS.length;
+function sopBuildFilterRow(){
+  const fr = $('#sopFilterRow');
+  fr.innerHTML = SOP_FCOLS.map(k => `<th>${k ? `<input type="text" data-sf="${k}">` : ''}</th>`).join('');
+  fr.querySelectorAll('input').forEach(inp => inp.addEventListener('input', e => {
+    const v = e.target.value.trim().toLowerCase();
+    if (v) sopColF[e.target.dataset.sf] = v; else delete sopColF[e.target.dataset.sf];
+    necRender();
+  }));
+}
+function sopFilas(){
+  return SOPMAT.map((m, i) => ({ m, i, c: calc(m) })).filter(({ m, c }) => {
+    if ($('#necCritico').checked && !c.rotSin && !c.rotCon && !c.neta) return false;
+    const cc = { mat: m.mat, nom: m.nom, puesto: m.puesto, grupo: m.grupo };
+    for (const k in sopColF) if (!String(cc[k]).toLowerCase().includes(sopColF[k])) return false;
+    if (necBusqueda){
+      const blob = [...Object.values(cc), ...m.ordenes.map(o => `${o.orden} ${o.mat} ${o.nom}`),
+                    ...m.compras.map(x => `${x.pedido} ${x.prov}`)].join(' ').toLowerCase();
+      if (!blob.includes(necBusqueda)) return false;
+    }
+    return true;
+  });
+}
+/* detalle al desplegar: previsión · órdenes lanzadas · compras · órdenes de soplado */
+function sopDetalle(m, c){
+  const caja = (titulo, n, cab, filas, vacio) => `<div class="detbox">
+      <div class="dcap">${titulo} <span class="cnt">(${n})</span></div>
+      <table class="det"><thead><tr>${cab.map(h => `<th>${h}</th>`).join('')}</tr></thead>
+      <tbody>${filas || `<tr><td class="vacio" colspan="${cab.length}">${vacio}</td></tr>`}</tbody></table></div>`;
+  const prev = c.prev.map(p => `<tr><td class="wide">${m.mat} - ${m.nom}</td><td class="n">${nfS(p.cant)}</td><td>${dF(p.fecha)}</td><td>12</td><td>12</td></tr>`).join('');
+  const ords = c.ordenes.map(o => `<tr><td class="mono">${o.orden}</td><td class="mono">${o.mat}</td><td>${o.nom}</td>
+      <td class="center">${o.linea}</td><td>${o.estado}</td><td><b>${dFHc(o.ini)}</b></td><td class="n">${nfS(o.cant)}</td></tr>`).join('');
+  const comp = c.compras.map(x => { const tarde = x.fecha < HOY;
+    return `<tr><td class="mono">${x.pedido}</td><td class="mono">${x.pos}</td><td>${x.prov}</td><td class="n">${nfS(x.pedida)}</td>
+      <td class="n"><b>${nfS(x.pend)}</b></td><td class="${tarde ? 'late' : ''}">${dF(x.fecha)}${tarde ? ' · retrasado' : ''}</td></tr>`; }).join('');
+  const sop = c.soplado.map(({ r, pend }) => `<tr><td class="mono">${r.ofab}</td><td>${PUESTO}</td><td>${dFHc(r.ini)}</td><td>${dFHc(r.fin)}</td>
+      <td class="n">${nfS(pend)}</td><td>${r.est === 'run' ? 'En marcha' : SOP_LBL[r.sopState]}</td></tr>`).join('');
+  return `<div class="detpanel sop">
+    ${caja('Previsión', c.prev.length, ['Material', 'Forecast', 'Fecha Forecast', 'Centro', 'Area Planificación'], prev, 'Sin previsión en el rango')}
+    ${caja('Órdenes lanzadas que generan necesidad', c.ordenes.length, ['Orden Env.', 'Material', 'Descripción', 'Línea', 'Estado', 'Fecha Inicio (necesidad)', 'Cant. Necesaria'], ords, 'Sin órdenes en el rango')}
+    ${caja('Pedidos de compra abiertos', c.compras.length, ['Pedido Compra', 'Pos.', 'Proveedor', 'Cant. Pedida', 'Cant. Pendiente', 'Fecha Entrega'], comp, 'Sin pedidos abiertos')}
+    ${caja('Órdenes de soplado lanzadas', c.soplado.length, ['Orden', 'Puesto', 'Inicio', 'Fin', 'Cant. Pendiente', 'Estado'], sop, 'Sin órdenes de soplado')}
+  </div>`;
+}
+function necRender(){
+  const tb = $('#sopBody');
+  const filas = sopFilas();
+  const fd = d => d ? dF(d) : '';
+  const rot = d => `<td class="rot ${d ? '' : 'ok'}">${d ? dF(d) : 'Sin rotura'}</td>`;
+  let html = '';
+  filas.forEach(({ m, i, c }) => {
+    const sel = sopSel.has(i), exp = sopExp.has(i);
+    html += `<tr class="dmrow ${sel ? 'rsel' : ''}">
+      <td class="exp"><span class="expbtn" data-sexp="${i}">${exp ? '▼' : '▶'}</span></td>
+      <td class="chk"><input type="checkbox" data-ssel="${i}" ${sel ? 'checked' : ''}></td>
+      <td class="mono codigo">${m.mat}</td>
+      <td class="matdesc">${m.nom}</td>
+      <td>${m.puesto}</td>
+      <td>${m.grupo}</td>
+      <td class="num">${nfS(m.stock)}</td>
+      <td class="num">${nfS(m.seg)}</td>
+      <td class="num">${nfS(c.cPrev)}</td>
+      <td class="num"><b>${nfS(c.cOrd)}</b></td>
+      <td class="mono">${fd(c.fecha1Nec)}</td>
+      <td class="num">${nfS(c.cComp)}</td>
+      <td class="mono">${fd(c.fecha1Ent)}</td>
+      <td class="num">${nfS(c.cSop)}</td>
+      <td class="num neta ${c.neta ? '' : 'ok'}">${nfS(c.neta)}</td>
+      ${rot(c.rotSin)}${rot(c.rotCon)}
+    </tr>`;
+    if (exp) html += `<tr class="detrow"><td></td><td colspan="${SOP_NCOL - 1}">${sopDetalle(m, c)}</td></tr>`;
+  });
+  tb.innerHTML = html || `<tr><td colspan="${SOP_NCOL}" style="padding:26px;text-align:center;color:#8494a6">Sin necesidades para los criterios actuales.</td></tr>`;
+  tb.querySelectorAll('input[data-ssel]').forEach(cb => cb.addEventListener('change', e => {
+    const i = +e.target.dataset.ssel; if (e.target.checked) sopSel.add(i); else sopSel.delete(i); necRender();
+  }));
+  tb.querySelectorAll('.expbtn[data-sexp]').forEach(sp => sp.addEventListener('click', () => {
+    const i = +sp.dataset.sexp; if (sopExp.has(i)) sopExp.delete(i); else sopExp.add(i); necRender();
+  }));
+  $('#necCount').textContent =
+    `Componentes: ${filas.length}  ·  Con necesidad neta: ${filas.filter(f => f.c.neta).length}` +
+    `  ·  Rotura sin entradas: ${filas.filter(f => f.c.rotSin).length}  ·  Rotura con entradas: ${filas.filter(f => f.c.rotCon).length}` +
+    `  ·  Seleccionados: ${sopSel.size}`;
+}
+
+/* ---------- Crear órdenes de soplado: una por material, al final de la SOPLADORA ---------- */
+let sopBorr = [];
+function sopPlanificar(){
+  let t = finSopladora();
+  sopBorr.forEach((b, k) => {
+    if (k > 0 || ROWS.length) t = new Date(t.getTime() + CAMBIO_MIN * 60000);
+    b.ini = new Date(t);
+    b.fin = horas(t, (b.cant || 0) / VEL_SOPLADORA);
+    t = b.fin;
+  });
+}
+function sopRenderModal(){
+  sopPlanificar();
+  $('#sopMBody').innerHTML = sopBorr.map((b, k) => `<tr>
+    <td class="mono">${b.m.mat}</td><td>${b.m.nom}</td><td class="n">${nfS(b.neta)}</td>
+    <td class="n"><input class="sopq" type="number" min="1" step="1000" data-sq="${k}" value="${b.cant || ''}"></td>
+    <td>${PUESTO}</td><td>${dFHc(b.ini)}</td><td>${dFHc(b.fin)}</td></tr>`).join('');
+  $('#sopMBody').querySelectorAll('input[data-sq]').forEach(inp => inp.addEventListener('change', e => {
+    sopBorr[+e.target.dataset.sq].cant = Math.max(0, Math.round(+e.target.value || 0)); sopRenderModal();
+  }));
+}
+function sopAbrirCrear(){
+  if (!sopSel.size){ toast('Seleccione al menos un componente para «Crear Orden Soplado»', 'warn'); return; }
+  sopBorr = [...sopSel].sort((a, b) => a - b).map(i => { const m = SOPMAT[i], neta = calc(m).neta; return { m, neta, cant: neta }; });
+  $('#sopVel').textContent = nfS(VEL_SOPLADORA);
+  sopRenderModal();
+  $('#sopOverlay').classList.add('show');
+}
+const cerrarModal = () => $('#sopOverlay').classList.remove('show');
+function sopCrear(){
+  const malas = sopBorr.filter(b => !(b.cant > 0));
+  if (malas.length){ toast(`Indique la cantidad de ${malas.map(b => b.m.mat).join(', ')}`, 'warn'); return; }
+  sopPlanificar();
+  ROWS.forEach(r => delete r.nueva);
+  seleccion.clear();
+  sopBorr.forEach(b => {
+    const r = nuevaFila(b.m, b.cant, b.ini, b.fin);
+    r.nueva = true;
+    ROWS.push(r);
+    seleccion.add(ROWS.length - 1);
+  });
+  const n = sopBorr.length;
+  cerrarModal();
+  sopSel.clear();
+  cambiarVista('control');
+  toast(`${n} orden(es) de soplado creada(s) al final de ${PUESTO}: pendientes de liberar`);
+}
+['#sopClose', '#sopCancel'].forEach(s => $(s).addEventListener('click', cerrarModal));
+$('#sopOverlay').addEventListener('click', e => { if (e.target.id === 'sopOverlay') cerrarModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarModal(); });
+$('#sopOk').addEventListener('click', sopCrear);
+$('#sopCrear').addEventListener('click', sopAbrirCrear);
+$('#sopDetalle').addEventListener('click', () => {
+  if (!sopSel.size){ toast('Seleccione al menos un componente para ver su detalle', 'warn'); return; }
+  sopSel.forEach(i => sopExp.add(i)); necRender();
+});
+document.querySelectorAll('[data-necdemo]').forEach(el => el.addEventListener('click', () => toast(`${el.dataset.necdemo} (demo)`)));
+$('#necCritico').addEventListener('change', necRender);
+$('#necSearch').addEventListener('input', e => { necBusqueda = e.target.value.trim().toLowerCase(); necRender(); });
+['#necIni', '#necFin'].forEach(s => $(s).addEventListener('change', necRender));
+$('#necRefresh').addEventListener('click', () => { sopSel.clear(); necRender(); toast('Necesidades refrescadas'); });
+
+/* ---------- Pestañas ---------- */
+function cambiarVista(v){
+  document.querySelectorAll('.doctab .tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
+  $('#viewControl').hidden = v !== 'control';
+  $('#viewNecesidades').hidden = v !== 'necesidades';
+  if (v === 'necesidades') necRender(); else render();
+}
+document.querySelectorAll('.doctab .tab').forEach(t => t.addEventListener('click', () => cambiarVista(t.dataset.view)));
+
+/* ---------- Init ---------- */
+buildFilterRow();
+sopBuildFilterRow();
+render();
+necRender();
+toast('Sopladora cargada');
+</script>
+</body>
+</html>
